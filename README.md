@@ -9,6 +9,7 @@ A local-first, open engineering project for a hand-fitted, handwired split keybo
 - [Hand photo calibration and local workflow](docs/HAND_SCAN.md)
 - [Architecture and agent integration](docs/ARCHITECTURE.md)
 - [Roadmap and hardware inventory](docs/ROADMAP.md)
+- [Provisional electrical plan and BOM](docs/ELECTRICAL_BOM.md)
 - [Agent instructions](AGENTS.md)
 
 Historical research: [original split-keyboard research commit](https://github.com/Ni-zav/research/commit/7195b7171027b8ddc71e954013e70c40a341abcf). Its 42-key budget baseline is an alternative to the newer 4/5-row by 6-column Cosmos designs, not a frozen specification.
