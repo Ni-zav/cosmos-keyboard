@@ -20,13 +20,19 @@ A4 photos -> perspective calibration -> landmarks and manual review -> measured 
 
 Keep scans, calibrated images, native hand objects and personal configs in .local/ (or outside checkout). Only generic source, docs and synthetic test fixtures belong in Git.
 
-## Proposed stages (not implemented yet)
-1. Run existing Cosmos UI and scanner. Inspect real hand structure, configuration serialization, Expert Mode, geometry workers and export APIs; pin revision. Demonstrate one sample round trip.
-2. Build intermediate measurement schema and adapter; reject incomplete measurements rather than inventing depth. Reuse the native scanner and its solver where possible.
-3. Create typed CLI for config inspection/mutation, preview and supported CAD exports. Browser bridge or Playwright can exercise the real UI/worker context if necessary; avoid brittle slider clicking.
-4. Wrap validated CLI operations in a local stdio MCP server: get_hand_model, validate_profile, import_hand_model, get_config, patch_config, render_preview, evaluate_reach, check_collisions, export_cad. Tools are proposed, not native Cosmos endpoints. Scope file access to private workspace, validate all input, restrict any HTTP bridge to loopback, and require explicit approval before overwrites or external network access.
-5. Optimize key pitch, column stagger/splay, curvature, thumb clusters, tenting and pointing-device placement with constraints. Compare comfortable reach from observed poses; use physical 1:1 and 3D mockups as final checks. Record scoring assumptions and keep configurations reproducible.
-6. QMK handwired firmware and electronics come after geometry and matrix/GPIO validation. Check pointing sensor, encoder/roller and split communication requirements together.
+## Implemented local tooling (V0)
+- Tested upstream Cosmos revision: `21f233377fa5451fd398c2a5a473329dc6f49e08` (`vendor/Cosmos-Keyboards`, ignored by Git; AGPL-3.0 upstream). Verified locally on Apple Silicon with `npm install && make ci-setup build keycaps-simple2 parts-simple && npx vite dev` (`/beta` and `/scan2` HTTP 200).
+- `scripts/calibrate_a4.py`: automatic A4 corner detection + interactive manual corner correction + perspective rectification + diagnostic corner overlay.
+- `scripts/hand_landmarks.py`: local MediaPipe Hand Landmarker (`mp.tasks.vision.HandLandmarker`), guided manual 21-landmark placement (for hand tracings), interactive landmark drag correction, projected 2D metric measurements (`hand-profile-v1`), annotated PNG overlay, and offline articulated hand HTML viewer.
+- `scripts/cosmos_adapter.py`: converts `hand-profile-v1` to upstream-compatible Cosmos `hands.json` (version 2, lengths in mm, Three.js column-major `V`/`Vinv` matrices, left/right mirroring, and `HandFitView` stagger calculation).
+- `scripts/cosmos_cli.py`: typed, range-validated CLI for hand-profile inspection/patching, Cosmos `hands.json` export/validation, keyboard config init/get/patch, reach evaluation, and 1:1 printable SVG export (all private I/O confined to `.local/`).
+- `scripts/cosmos_mcp_server.py`: local stdio JSON-RPC 2.0 MCP server exposing explicit typed actions (`get_hand_model`, `validate_profile`, `patch_hand_model`, `export_cosmos_hands`, `init_config`, `get_config`, `patch_config`, `evaluate_reach`, `render_preview`) with strict `.local/` path confinement and no arbitrary shell execution.
+
+## Proposed next stages
+1. Capture or place ruler-verified personal hand landmarks, export `.local/hand/hands.json`, and verify import in local Cosmos `/scan2` + `/beta`.
+2. Add Playwright/browser bridge if direct Cosmos OpenCascade STL/STEP export automation is needed beyond config & 1:1 SVG previews.
+3. Optimize key pitch, column stagger/splay, curvature, thumb clusters, tenting and pointing-device placement with constraints. Compare comfortable reach from observed poses; use physical 1:1 and 3D mockups as final checks. Record scoring assumptions and keep configurations reproducible.
+4. QMK handwired firmware and electronics come after geometry and matrix/GPIO validation. Check pointing sensor, encoder/roller and split communication requirements together.
 
 ## Acceptance
 Synthetic tests cover calibration, schema validation, known geometry, serialization and round-trip stability. Local integration tests cover upstream UI and exports. Personal inputs and outputs never appear in CI logs or artifacts. No claims of measured ergonomics without independent checks and physical trials.

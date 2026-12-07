@@ -5,8 +5,8 @@ Snapshot: 2026-12-07. Current phase: V0 (hand measurement and geometry validatio
 | Gate | Deliverable | Status |
 |---|---|---|
 | 0 | Requirements and historical research | Initial research complete |
-| 1 | A4 photo calibration, validated local measurements, Cosmos hand schema adapter | In progress; no measured profile yet |
-| 2 | Native Cosmos checkout, baseline configuration, 1:1 layouts and reach comparison | Pending |
+| 1 | A4 photo calibration, validated local measurements, Cosmos hand schema adapter | Tooling implemented (auto A4 corners + MediaPipe/manual landmarks + Cosmos v2 adapter, synthetic tests pass); ruler-verified personal profile pending |
+| 2 | Native Cosmos checkout, baseline configuration, 1:1 layouts and reach comparison | Upstream Cosmos (`21f233377fa5451fd398c2a5a473329dc6f49e08`) built and verified locally (`/beta`, `/scan2`); typed CLI + stdio MCP + 1:1 SVG export ready; personal layout comparison pending |
 | 3 | Switch/plate fit coupon, inexpensive one-half mockup, electrical BOM | Pending |
 | 4 | One-half diode matrix and QMK test, then second half and split transport | Pending |
 | 5 | Full assembly, case and daily-use validation | Pending |
