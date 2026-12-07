@@ -34,5 +34,7 @@ Keep scans, calibrated images, native hand objects and personal configs in .loca
 3. Optimize key pitch, column stagger/splay, curvature, thumb clusters, tenting and pointing-device placement with constraints. Compare comfortable reach from observed poses; use physical 1:1 and 3D mockups as final checks. Record scoring assumptions and keep configurations reproducible.
 4. QMK handwired firmware and electronics come after geometry and matrix/GPIO validation. Check pointing sensor, encoder/roller and split communication requirements together.
 
-## Acceptance
-Synthetic tests cover calibration, schema validation, known geometry, serialization and round-trip stability. Local integration tests cover upstream UI and exports. Personal inputs and outputs never appear in CI logs or artifacts. No claims of measured ergonomics without independent checks and physical trials.
+## Acceptance & current test coverage
+- Checked-in Python synthetic tests (`tests/test_calibrate_a4.py`, `tests/test_hand_pipeline.py`) cover A4 calibration, auto-corner detection, sidecar symlink/overwrite confinement, outline extraction, provenance tracking, Cosmos v2 schema serialization, typed CLI/SVG bounds, and MCP stdio validation/redaction.
+- Local upstream verification (not run in CI): route smoke checks (`/beta`, `/scan2` HTTP 200) and `scripts/cosmos_check.mjs` (full `setBottomZ` + `newFullGeometry` + `checkConfig` + `keycap/part/socket` intersections). End-to-end automated browser hand-import and CAD export tests remain pending.
+- Personal inputs and outputs never appear in Git, CI logs or artifacts. No claims of measured ergonomics without independent ruler checks and physical trials.

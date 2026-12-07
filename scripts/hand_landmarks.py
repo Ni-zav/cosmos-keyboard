@@ -47,6 +47,27 @@ def private_output(path):
     return path
 
 
+def validate_calibration_for_image(calibration_json_path, image):
+    """Validate calibration JSON schema, positive finite scale, and rectified image shape."""
+    cal = json.loads(Path(calibration_json_path).read_text())
+    if not isinstance(cal, dict) or cal.get("schema") not in ("a4-calibration-v1", "a4-calibration-v2"):
+        raise ValueError(f"Invalid calibration schema: {cal.get('schema') if isinstance(cal, dict) else type(cal)}")
+    scale = cal.get("nominal_px_per_mm")
+    if not isinstance(scale, (int, float)) or isinstance(scale, bool) or not math.isfinite(scale) or scale <= 0:
+        raise ValueError("Calibration nominal_px_per_mm must be a positive finite number")
+    paper = cal.get("paper_mm")
+    if not isinstance(paper, list) or len(paper) != 2 or any(
+        not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v) or v <= 0 for v in paper
+    ):
+        raise ValueError("Calibration paper_mm must be [width_mm, height_mm] of positive numbers")
+    exp_w = round(float(paper[0]) * float(scale)) + 1
+    exp_h = round(float(paper[1]) * float(scale)) + 1
+    h, w = image.shape[:2]
+    if abs(w - exp_w) > 2 or abs(h - exp_h) > 2:
+        raise ValueError(f"Rectified image size {w}x{h} does not match calibration {exp_w}x{exp_h}")
+    return cal, float(scale)
+
+
 def _dist2d(a, b):
     return float(math.hypot(b[0] - a[0], b[1] - a[1]))
 
@@ -60,7 +81,7 @@ def _angle_deg(v1, v2):
     return float(math.degrees(math.acos(cos_a)))
 
 
-def compute_hand_metrics(landmarks_mm):
+def compute_hand_metrics(landmarks_mm, landmark_sources=None):
     """Compute projected 2D metric hand measurements (mm) from 21 (x_mm, y_mm) landmarks."""
     pts = np.asarray(landmarks_mm, dtype=np.float64)
     if pts.shape != (21, 2) or not np.isfinite(pts).all():
@@ -96,8 +117,18 @@ def compute_hand_metrics(landmarks_mm):
         "ring_pinky": round(_angle_deg(prox["ringFinger"], prox["pinky"]), 2),
     }
 
+    provenance_counts = {}
+    contains_estimated = False
+    if landmark_sources is not None:
+        for src in landmark_sources:
+            provenance_counts[src] = provenance_counts.get(src, 0) + 1
+            if "estimated" in str(src):
+                contains_estimated = True
+
     return {
-        "measurement_type": "projected_2d_mm",
+        "measurement_type": "projected_2d_mm_with_estimated_joints" if contains_estimated else "projected_2d_mm",
+        "contains_estimated_joints": contains_estimated,
+        "landmark_source_counts": provenance_counts,
         "units": "mm",
         "palm_width_mm": palm_width_mm,
         "palm_length_mm": palm_length_mm,
@@ -500,14 +531,15 @@ def build_hand_profile(
 ):
     """Run MediaPipe landmark detection (or manual placement) + metric measurements on a rectified A4 image."""
     output = private_output(output_profile_path)
-    if output.exists() and not overwrite:
-        raise FileExistsError("Profile already exists; pass --overwrite or choose a new name")
+    overlay_path = private_output(output.with_name(f"{output.stem}_landmarks.png"))
+    html_path = private_output(output.with_name(f"{output.stem}_articulated.html"))
+    if (output.exists() or overlay_path.exists() or html_path.exists()) and not overwrite:
+        raise FileExistsError("Profile or sidecar artifact already exists; pass --overwrite or choose a new name")
 
-    cal = json.loads(Path(calibration_json_path).read_text())
-    scale = float(cal["nominal_px_per_mm"])
     image = cv2.imread(str(Path(rectified_image_path).expanduser()))
     if image is None:
         raise ValueError(f"Could not load rectified image: {rectified_image_path}")
+    _, scale = validate_calibration_for_image(calibration_json_path, image)
 
     if landmarks_px_override is not None:
         landmarks_px = [list(map(float, p)) for p in landmarks_px_override]
@@ -530,11 +562,13 @@ def build_hand_profile(
             landmarks_px, modified_indices = correct_landmarks_interactive(image, landmarks_px)
 
     landmarks_mm = [[px / scale, py / scale] for px, py in landmarks_px]
-    metrics = compute_hand_metrics(landmarks_mm)
     handedness = handedness_override or det["handedness"]
 
     landmarks_records = []
+    sources_list = []
     for i, (px, py) in enumerate(landmarks_px):
+        src = "manual_corrected" if i in modified_indices else "mediapipe"
+        sources_list.append(src)
         landmarks_records.append({
             "index": i,
             "name": LANDMARK_NAMES[i],
@@ -543,14 +577,14 @@ def build_hand_profile(
             "z_mm": None,
             "x_px": round(px, 2),
             "y_px": round(py, 2),
-            "source": "manual_corrected" if i in modified_indices else "mediapipe",
+            "source": src,
         })
 
-    overlay_path = output.with_name(f"{output.stem}_landmarks.png")
+    metrics = compute_hand_metrics(landmarks_mm, landmark_sources=sources_list)
     overlay = draw_landmarks_overlay(image, landmarks_px, metrics)
-    cv2.imwrite(str(overlay_path), overlay)
-
-    html_path = output.with_name(f"{output.stem}_articulated.html")
+    overlay_path.parent.mkdir(parents=True, exist_ok=True)
+    if not cv2.imwrite(str(overlay_path), overlay):
+        raise OSError(f"Could not save landmark overlay PNG: {overlay_path}")
 
     profile = {
         "schema": "hand-profile-v1",

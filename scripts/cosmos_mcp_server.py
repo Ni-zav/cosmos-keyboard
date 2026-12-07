@@ -4,7 +4,9 @@ Security & privacy boundaries:
 - Transport: stdio JSON-RPC 2.0 only (no network listener).
 - No arbitrary shell execution; only explicit typed actions are exposed.
 - All file reads and writes are strictly confined to the ignored .local/ directory.
-- Overwrites require explicit overwrite=true.
+- Overwrites require explicit boolean overwrite=true (truthy strings rejected).
+- Personal measurements and derived hand dimensions are omitted from responses by
+  default unless include_measurements=true is explicitly requested.
 """
 import json
 import sys
@@ -30,20 +32,22 @@ from cosmos_cli import (
 
 SERVER_INFO = {
     "name": "cosmos-keyboard-local",
-    "version": "0.1.0",
+    "version": "0.2.0",
 }
 PROTOCOL_VERSION = "2024-11-05"
 
 TOOLS = [
     {
         "name": "get_hand_model",
-        "description": "Inspect a private hand-profile-v1 JSON or Cosmos hands.json inside .local/.",
+        "description": "Inspect a private hand-profile-v1 JSON or Cosmos hands.json inside .local/. Measurements are omitted unless include_measurements=true.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "path": {"type": "string", "description": "Path inside .local/ to hand profile or hands.json"},
+                "include_measurements": {"type": "boolean", "default": False},
             },
             "required": ["path"],
+            "additionalProperties": False,
         },
     },
     {
@@ -55,6 +59,7 @@ TOOLS = [
                 "path": {"type": "string", "description": "Path inside .local/"},
             },
             "required": ["path"],
+            "additionalProperties": False,
         },
     },
     {
@@ -65,8 +70,10 @@ TOOLS = [
             "properties": {
                 "path": {"type": "string"},
                 "patch": {"type": "object"},
+                "include_measurements": {"type": "boolean", "default": False},
             },
             "required": ["path", "patch"],
+            "additionalProperties": False,
         },
     },
     {
@@ -80,8 +87,10 @@ TOOLS = [
                 "second_profile_path": {"type": "string"},
                 "mirror_other_hand": {"type": "boolean", "default": True},
                 "overwrite": {"type": "boolean", "default": False},
+                "include_measurements": {"type": "boolean", "default": False},
             },
             "required": ["profile_path", "output_path"],
+            "additionalProperties": False,
         },
     },
     {
@@ -96,6 +105,7 @@ TOOLS = [
                 "overwrite": {"type": "boolean", "default": False},
             },
             "required": ["output_path"],
+            "additionalProperties": False,
         },
     },
     {
@@ -105,6 +115,7 @@ TOOLS = [
             "type": "object",
             "properties": {"config_path": {"type": "string"}},
             "required": ["config_path"],
+            "additionalProperties": False,
         },
     },
     {
@@ -117,6 +128,7 @@ TOOLS = [
                 "patch": {"type": "object"},
             },
             "required": ["config_path", "patch"],
+            "additionalProperties": False,
         },
     },
     {
@@ -128,8 +140,10 @@ TOOLS = [
                 "config_path": {"type": "string"},
                 "hands_path": {"type": "string"},
                 "side": {"type": "string", "enum": ["left", "right"], "default": "right"},
+                "include_measurements": {"type": "boolean", "default": False},
             },
             "required": ["config_path", "hands_path"],
+            "additionalProperties": False,
         },
     },
     {
@@ -143,32 +157,79 @@ TOOLS = [
                 "overwrite": {"type": "boolean", "default": False},
             },
             "required": ["config_path", "output_svg_path"],
+            "additionalProperties": False,
         },
     },
 ]
 
+TOOL_BY_NAME = {t["name"]: t for t in TOOLS}
+
+
+def _validate_tool_arguments(tool_name, arguments):
+    if tool_name not in TOOL_BY_NAME:
+        raise ValueError(f"Unknown tool: {tool_name}")
+    if not isinstance(arguments, dict):
+        raise ValueError("Tool arguments must be a JSON object")
+    schema = TOOL_BY_NAME[tool_name]["inputSchema"]
+    props = schema["properties"]
+    required = schema.get("required", [])
+
+    for req in required:
+        if req not in arguments:
+            raise ValueError(f"Missing required argument: {req}")
+
+    if schema.get("additionalProperties") is False:
+        unknown = set(arguments.keys()) - set(props.keys())
+        if unknown:
+            raise ValueError(f"Unknown argument(s): {sorted(unknown)}")
+
+    for k, v in arguments.items():
+        spec = props[k]
+        t = spec["type"]
+        if t == "string":
+            if not isinstance(v, str) or not v.strip():
+                raise ValueError(f"Argument '{k}' must be a non-empty string")
+            if "enum" in spec and v not in spec["enum"]:
+                raise ValueError(f"Argument '{k}' must be one of {spec['enum']}")
+        elif t == "boolean":
+            if not isinstance(v, bool):
+                raise ValueError(f"Argument '{k}' must be a JSON boolean (true/false)")
+        elif t == "object":
+            if not isinstance(v, dict):
+                raise ValueError(f"Argument '{k}' must be a JSON object")
+
 
 def dispatch_tool(name, arguments):
-    args = arguments or {}
+    args = {} if arguments is None else arguments
+    _validate_tool_arguments(name, args)
+
     if name == "get_hand_model":
         p = _safe_private_read(args["path"])
         data = json.loads(p.read_text())
+        include = args.get("include_measurements", False)
         if data.get("schema") == "hand-profile-v1":
-            return {
+            out = {
+                "path": str(p),
                 "schema": data["schema"],
                 "handedness": data.get("handedness"),
                 "pose": data.get("pose"),
-                "metrics": data.get("metrics"),
-                "thickness_mm": data.get("thickness_mm"),
+                "contains_estimated_joints": (data.get("metrics") or {}).get("contains_estimated_joints"),
                 "validation": data.get("validation"),
             }
+            if include:
+                out["metrics"] = data.get("metrics")
+                out["thickness_mm"] = data.get("thickness_mm")
+            return out
         validate_cosmos_hands(data)
-        return {
+        out = {
+            "path": str(p),
             "schema": f"cosmos-hands-v{data['version']}",
             "time": data["time"],
-            "right_staggers_mm": compute_cosmos_staggers_mm(data["right"], version=data["version"]),
-            "left_staggers_mm": compute_cosmos_staggers_mm(data["left"], version=data["version"]),
         }
+        if include:
+            out["right_staggers_mm"] = compute_cosmos_staggers_mm(data["right"], version=data["version"])
+            out["left_staggers_mm"] = compute_cosmos_staggers_mm(data["left"], version=data["version"])
+        return out
 
     if name == "validate_profile":
         p = _safe_private_read(args["path"])
@@ -176,42 +237,48 @@ def dispatch_tool(name, arguments):
         if data.get("schema") == "hand-profile-v1":
             if len(data.get("landmarks", [])) != 21:
                 raise ValueError("hand-profile-v1 must contain 21 landmarks")
-            return {"valid": True, "schema": "hand-profile-v1", "handedness": data.get("handedness")}
+            return {"valid": True, "path": str(p), "schema": "hand-profile-v1", "handedness": data.get("handedness")}
         validate_cosmos_hands(data)
-        return {"valid": True, "schema": f"cosmos-hands-v{data['version']}"}
+        return {"valid": True, "path": str(p), "schema": f"cosmos-hands-v{data['version']}"}
 
     if name == "patch_hand_model":
         p = _safe_private_read(args["path"])
         data = json.loads(p.read_text())
         updated = patch_hand_profile(data, args["patch"])
         p.write_text(json.dumps(updated, indent=2) + "\n")
-        return {"status": "updated", "metrics": updated["metrics"]}
+        out = {"status": "updated", "path": str(p)}
+        if args.get("include_measurements", False):
+            out["metrics"] = updated["metrics"]
+        return out
 
     if name == "export_cosmos_hands":
         p = _safe_private_read(args["profile_path"])
-        p2 = _safe_private_read(args["second_profile_path"]) if args.get("second_profile_path") else None
+        p2 = _safe_private_read(args["second_profile_path"]) if "second_profile_path" in args else None
         hands = export_cosmos_hands_file(
             p,
             args["output_path"],
-            mirror_other_hand=bool(args.get("mirror_other_hand", True)),
+            mirror_other_hand=args.get("mirror_other_hand", True),
             second_profile_path=p2,
-            overwrite=bool(args.get("overwrite", False)),
+            overwrite=args.get("overwrite", False),
         )
-        return {
+        out = {
             "status": "exported",
+            "path": str(private_output(args["output_path"])),
             "version": hands["version"],
-            "right_staggers_mm": compute_cosmos_staggers_mm(hands["right"], version=hands["version"]),
         }
+        if args.get("include_measurements", False):
+            out["right_staggers_mm"] = compute_cosmos_staggers_mm(hands["right"], version=hands["version"])
+        return out
 
     if name == "init_config":
         out = private_output(args["output_path"])
         if out.exists() and not args.get("overwrite", False):
             raise FileExistsError("Config already exists; pass overwrite=true")
-        hands = json.loads(_safe_private_read(args["hands_path"]).read_text()) if args.get("hands_path") else None
+        hands = json.loads(_safe_private_read(args["hands_path"]).read_text()) if "hands_path" in args else None
         cfg = create_baseline_config(preset=args.get("preset", "4x6+4"), hands_data=hands)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(cfg, indent=2) + "\n")
-        return cfg
+        return {"status": "created", "path": str(out), "preset": cfg["preset"]}
 
     if name == "get_config":
         p = _safe_private_read(args["config_path"])
@@ -224,16 +291,26 @@ def dispatch_tool(name, arguments):
         cfg = json.loads(p.read_text())
         updated = patch_keyboard_config(cfg, args["patch"])
         p.write_text(json.dumps(updated, indent=2) + "\n")
-        return updated
+        return {"status": "updated", "path": str(p)}
 
     if name == "evaluate_reach":
         cfg = json.loads(_safe_private_read(args["config_path"]).read_text())
         hands = json.loads(_safe_private_read(args["hands_path"]).read_text())
-        return evaluate_reach(cfg, hands, side=args.get("side", "right"))
+        rep = evaluate_reach(cfg, hands, side=args.get("side", "right"))
+        if not args.get("include_measurements", False):
+            return {
+                "side": rep["side"],
+                "layout": rep["layout"],
+                "warning_count": len(rep["warnings"]),
+                "all_within_heuristic": all(f["within_heuristic"] for f in rep["fingers"].values()),
+                "provenance_note": rep["provenance_note"],
+                "disclaimer": rep["disclaimer"],
+            }
+        return rep
 
     if name == "render_preview":
         cfg = json.loads(_safe_private_read(args["config_path"]).read_text())
-        out = export_1to1_svg(cfg, args["output_svg_path"], overwrite=bool(args.get("overwrite", False)))
+        out = export_1to1_svg(cfg, args["output_svg_path"], overwrite=args.get("overwrite", False))
         return {"status": "exported", "svg": str(out)}
 
     raise ValueError(f"Unknown tool: {name}")
@@ -241,12 +318,29 @@ def dispatch_tool(name, arguments):
 
 def handle_request(msg):
     """Handle one JSON-RPC 2.0 MCP message and return a response dict (or None for notifications)."""
-    method = msg.get("method")
-    req_id = msg.get("id")
-    params = msg.get("params") or {}
+    if not isinstance(msg, dict):
+        return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request: expected JSON object"}}
 
-    if method == "notifications/initialized":
+    is_notification = "id" not in msg
+    req_id = msg.get("id")
+    method = msg.get("method")
+    if not isinstance(method, str) or not method:
+        if is_notification:
+            return None
+        return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32600, "message": "Invalid Request: missing method"}}
+
+    params = msg.get("params")
+    if params is None:
+        params = {}
+    elif not isinstance(params, dict):
+        if is_notification:
+            return None
+        return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32602, "message": "Invalid params: expected object"}}
+
+    if method.startswith("notifications/") or is_notification:
+        # JSON-RPC 2.0: never reply to notifications
         return None
+
     if method == "initialize":
         return {
             "jsonrpc": "2.0",
@@ -263,7 +357,13 @@ def handle_request(msg):
         return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": TOOLS}}
     if method == "tools/call":
         tool_name = params.get("name")
-        arguments = params.get("arguments") or {}
+        arguments = params.get("arguments")
+        if not isinstance(tool_name, str) or not tool_name:
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {"code": -32602, "message": "Invalid params: 'name' must be a string"},
+            }
         try:
             result = dispatch_tool(tool_name, arguments)
             return {
@@ -303,7 +403,11 @@ def serve_stdio():
             sys.stdout.write(json.dumps(resp) + "\n")
             sys.stdout.flush()
             continue
-        resp = handle_request(msg)
+        try:
+            resp = handle_request(msg)
+        except Exception as exc:
+            req_id = msg.get("id") if isinstance(msg, dict) else None
+            resp = {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32603, "message": str(exc)}}
         if resp is not None:
             sys.stdout.write(json.dumps(resp) + "\n")
             sys.stdout.flush()

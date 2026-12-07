@@ -8,21 +8,22 @@ An existing hand photo on A4 can seed a personalized model without new hardware.
 3. Capture additional relaxed, curled and thumb-opposition poses later, and a side view or direct caliper/ruler measurements for thickness. A single top photo cannot measure finger joint depth, palm thickness or individual comfortable range of motion.
 4. Keep originals outside the public repo or in ignored .local/. Never use a generative image model to fill missing anatomy or invent measurements.
 
-## Local starter
+## Local tooling (implemented in V0)
 Install Python 3 and dependencies in an isolated environment:
 ~~~sh
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 mkdir -p .local/hand
-python scripts/calibrate_a4.py --image .local/hand/left.jpg --orientation portrait --output .local/hand/left-flat.png
+python scripts/calibrate_a4.py --image .local/hand/hand.jpg --orientation auto --output .local/hand/hand-flat.png
 ~~~
-Click the physical paper corners in order: top-left, top-right, bottom-right, bottom-left of the oriented sheet. Enter confirms; R resets; Esc cancels. The script produces a rectified PNG and adjacent calibration JSON with nominal scale (default 5 px/mm). It uses manual corner selection, not ML or automatic segmentation. For a cropped photo with no four corners, recapture rather than guessing.
+- `scripts/calibrate_a4.py`: supports automatic A4 corner detection (`--auto`), interactive drag-to-adjust corner review (default), and full manual selection (`--manual`). Produces a rectified PNG, adjacent calibration JSON (`a4-calibration-v2`), and diagnostic corner overlay (`*_corners.png`), all strictly confined to `.local/`. For a cropped photo with no four corners, recapture rather than guessing.
+- Optional point measurements: repeat with `--measure` and click pairs of visible points on the rectified image; distance is printed in mm and stored in private JSON. Measurements are projected 2D distances, not anatomical bone lengths. Check multiple known ruler distances after calibration. Target `<=2 mm` disagreement; repeat with another capture. A4 dimensions alone cannot validate errors caused by hand elevation, lens distortion or warped paper.
+- `scripts/hand_landmarks.py`: runs local MediaPipe Hand Landmarker (`mp.tasks.vision.HandLandmarker`) on rectified overhead hand photos, or guided manual 21-point placement (`--manual`) plus interactive drag correction (`--interactive`). Stores 21 landmarks in `hand-profile-v1` with projected `x_mm`/`y_mm`, `z_mm: null`, per-landmark source provenance, annotated PNG overlay, and offline articulated HTML viewer.
+- `scripts/hand_outline.py`: extracts fingertip peaks, inter-finger web valleys, wrist center, and palm silhouette width from a rectified A4 pen/pencil hand tracing, explicitly tagging fingertips/wrist as `outline_measured` and internal phalanx joints along traced axes as `outline_estimated`.
+- `scripts/cosmos_adapter.py`: converts `hand-profile-v1` to upstream-compatible Cosmos `hands.json` (version 2, mm bone lengths, Three.js column-major `V`/`Vinv` matrices, left/right mirroring).
 
-Optional point measurements: repeat with --measure and click pairs of visible points on the rectified image; distance is printed in mm and stored in private JSON. Measurements are projected 2D distances, not anatomical bone lengths. Check multiple known ruler distances after calibration. Target <=2 mm disagreement; repeat with another capture. A4 dimensions alone cannot validate errors caused by hand elevation, lens distortion or warped paper.
-
-## Next implementation
-- Local landmark detector (e.g. MediaPipe Hand Landmarker) on rectified images; review landmark overlay and manually correct ambiguous points.
-- Store 21 landmarks in a project-owned intermediate format with units, handedness, pose, origin, source and confidence. Preserve projected x/y in mm; no fake z or guessed bone lengths labeled measured. Add palm width, wrist-to-fingertip spans, and direct thickness measurements with provenance.
-- Inspect upstream Cosmos scanner schema at a pinned revision. Use its native scanner as the reference and build an explicit adapter; never assume intermediate JSON equals native hands.json. Fit constrained skeletal parameters only when sufficient observations exist. Native scanner may require its own calibration target and multiple poses.
-- Add articulated hand mesh/collision volumes only after measurement validation. Use synthetic data in repository tests. Maintain separate models for each hand.
+## Remaining validation
+- Verify A4 scale and hand measurements against an independent physical ruler (`<=2 mm` target) and print a 1:1 flat layout check before purchasing hardware.
+- Capture multi-pose / side-view thickness measurements when moving beyond single-pose 2D projections.
+- Add articulated hand collision volumes only after physical fit validation. Maintain separate models for each hand when asymmetry is measured.

@@ -173,10 +173,22 @@ def profile_to_cosmos_hands(profile, mirror_other_hand=True, second_profile=None
         raise ValueError(f"Expected 21 landmarks, got {len(landmarks)}")
 
     pts = [[float(lm["x_mm"]), float(lm["y_mm"])] for lm in landmarks]
-    handedness = str(profile.get("handedness", "Right"))
+    handedness = str(profile.get("handedness", ""))
+    if handedness not in ("Left", "Right"):
+        raise ValueError(f"Profile handedness must be 'Left' or 'Right', got {handedness!r}")
 
     if second_profile is not None:
-        pts2 = [[float(lm["x_mm"]), float(lm["y_mm"])] for lm in second_profile["landmarks"]]
+        if second_profile.get("schema") != "hand-profile-v1":
+            raise ValueError(f"Unsupported second profile schema: {second_profile.get('schema')}")
+        lm2 = second_profile.get("landmarks", [])
+        if len(lm2) != 21:
+            raise ValueError(f"Expected 21 landmarks in second profile, got {len(lm2)}")
+        handedness2 = str(second_profile.get("handedness", ""))
+        if handedness2 not in ("Left", "Right") or handedness2 == handedness:
+            raise ValueError(
+                f"Second profile must represent the opposite hand (got {handedness!r} and {handedness2!r})"
+            )
+        pts2 = [[float(lm["x_mm"]), float(lm["y_mm"])] for lm in lm2]
         if handedness == "Left":
             left_joints = _build_joints_for_side(pts, is_right=False)
             right_joints = _build_joints_for_side(pts2, is_right=True)

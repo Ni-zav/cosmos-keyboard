@@ -309,9 +309,10 @@ def calibrate_image(
     output = private_output(output_path)
     if output.suffix.lower() != ".png":
         raise ValueError("Output must be PNG")
-    metadata = output.with_suffix(".json")
-    if (output.exists() or metadata.exists()) and not overwrite:
-        raise FileExistsError("Output already exists; choose a new name or pass --overwrite")
+    metadata = private_output(output.with_suffix(".json"))
+    overlay_path = private_output(output.with_name(f"{output.stem}_corners.png"))
+    if (output.exists() or metadata.exists() or overlay_path.exists()) and not overwrite:
+        raise FileExistsError("Output or sidecar already exists; choose a new name or pass --overwrite")
 
     image = cv2.imread(str(Path(image_path).expanduser()))
     if image is None:
@@ -344,13 +345,11 @@ def calibrate_image(
             corner_source = "auto+manual_review" if detected is not None else "manual"
 
     if orientation == "auto":
-        if detection_info and "suggested_orientation" in detection_info:
-            resolved_orientation = detection_info["suggested_orientation"]
-        else:
-            pts = np.asarray(corners, dtype=np.float64)
-            avg_w = 0.5 * (np.linalg.norm(pts[1] - pts[0]) + np.linalg.norm(pts[2] - pts[3]))
-            avg_h = 0.5 * (np.linalg.norm(pts[2] - pts[1]) + np.linalg.norm(pts[3] - pts[0]))
-            resolved_orientation = "landscape" if avg_w >= avg_h else "portrait"
+        # Always compute orientation from the final confirmed corners (never stale pre-edit guesses)
+        pts = np.asarray(corners, dtype=np.float64)
+        avg_w = 0.5 * (np.linalg.norm(pts[1] - pts[0]) + np.linalg.norm(pts[2] - pts[3]))
+        avg_h = 0.5 * (np.linalg.norm(pts[2] - pts[1]) + np.linalg.norm(pts[3] - pts[0]))
+        resolved_orientation = "landscape" if avg_w >= avg_h else "portrait"
     else:
         resolved_orientation = orientation
 
@@ -370,9 +369,9 @@ def calibrate_image(
     if not cv2.imwrite(str(output), flat):
         raise OSError("Could not save rectified PNG")
 
-    overlay_path = output.with_name(f"{output.stem}_corners.png")
     overlay = draw_corners_overlay(image, corners)
-    cv2.imwrite(str(overlay_path), overlay)
+    if not cv2.imwrite(str(overlay_path), overlay):
+        raise OSError("Could not save corner overlay PNG")
 
     payload = {
         "schema": "a4-calibration-v2",

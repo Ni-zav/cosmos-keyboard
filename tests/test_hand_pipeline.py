@@ -1,5 +1,6 @@
 import json
 import shutil
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -22,7 +23,7 @@ from cosmos_cli import (
     patch_keyboard_config,
 )
 from cosmos_mcp_server import handle_request
-from hand_landmarks import LANDMARK_NAMES, compute_hand_metrics
+from hand_landmarks import LANDMARK_NAMES, compute_hand_metrics, validate_calibration_for_image
 from hand_outline import extract_outline_landmarks
 
 
@@ -185,6 +186,90 @@ class HandPipelineTests(unittest.TestCase):
         mid_tip = ext["landmarks_px"][12]
         self.assertAlmostEqual(mid_tip[0], 720.0, delta=25.0)
         self.assertAlmostEqual(mid_tip[1], 95.0, delta=25.0)
+
+    def test_adapter_rejects_same_handedness_pair(self):
+        p1 = make_synthetic_profile()
+        p2 = make_synthetic_profile()
+        with self.assertRaises(ValueError):
+            profile_to_cosmos_hands(p1, mirror_other_hand=False, second_profile=p2)
+
+    def test_provenance_and_reach_labels(self):
+        pts = make_synthetic_landmarks_mm()
+        sources = ["outline_measured"] * 6 + ["outline_estimated"] * 15
+        m = compute_hand_metrics(pts, landmark_sources=sources)
+        self.assertTrue(m["contains_estimated_joints"])
+        self.assertEqual(m["measurement_type"], "projected_2d_mm_with_estimated_joints")
+        profile = make_synthetic_profile()
+        hands = profile_to_cosmos_hands(profile, mirror_other_hand=True)
+        cfg = create_baseline_config(preset="4x6+4", hands_data=hands)
+        reach = evaluate_reach(cfg, hands, side="right")
+        self.assertIn("model_phalanges_mm", reach["fingers"]["middleFinger"])
+        self.assertNotIn("measured_phalanges_mm", reach["fingers"]["middleFinger"])
+
+    def test_calibration_validation_rejects_mismatch(self):
+        cal_path = self.tmp_dir / "bad_cal.json"
+        cal_path.write_text(json.dumps({"schema": "a4-calibration-v2", "nominal_px_per_mm": 5, "paper_mm": [297, 210]}))
+        wrong_img = np.zeros((100, 100, 3), dtype=np.uint8)
+        with self.assertRaises(ValueError):
+            validate_calibration_for_image(cal_path, wrong_img)
+
+    def test_svg_centers_positive_staggers_without_clipping(self):
+        cfg = create_baseline_config(preset="4x6+4")
+        cfg = patch_keyboard_config(cfg, {"ergonomics.column_stagger_mm": [30.0, 25.0, 20.0, 15.0, 10.0, 5.0]})
+        svg_path = export_1to1_svg(cfg, self.tmp_dir / "pos_stagger.svg", overwrite=True)
+        text = svg_path.read_text()
+        self.assertIn("translate(", text)
+        # Ensure no negative y translate coordinates appear
+        self.assertNotIn("translate(-", text)
+        self.assertNotIn(",-", text.split("100.0 mm reference check")[1])
+
+    def test_mcp_strict_validation_redaction_and_stdio_resilience(self):
+        prof_path = self.tmp_dir / "profile.json"
+        hands_path = self.tmp_dir / "hands.json"
+        prof_path.write_text(json.dumps(make_synthetic_profile()))
+
+        # String "false" for boolean overwrite must be rejected!
+        r_bad_bool = handle_request({
+            "jsonrpc": "2.0", "id": 10, "method": "tools/call",
+            "params": {"name": "export_cosmos_hands", "arguments": {
+                "profile_path": str(prof_path), "output_path": str(hands_path), "overwrite": "false",
+            }},
+        })
+        self.assertTrue(r_bad_bool["result"]["isError"])
+
+        # Default get_hand_model omits personal metrics; include_measurements=True returns them
+        r_redacted = handle_request({
+            "jsonrpc": "2.0", "id": 11, "method": "tools/call",
+            "params": {"name": "get_hand_model", "arguments": {"path": str(prof_path)}},
+        })
+        body_redacted = json.loads(r_redacted["result"]["content"][0]["text"])
+        self.assertNotIn("metrics", body_redacted)
+
+        r_full = handle_request({
+            "jsonrpc": "2.0", "id": 12, "method": "tools/call",
+            "params": {"name": "get_hand_model", "arguments": {"path": str(prof_path), "include_measurements": True}},
+        })
+        body_full = json.loads(r_full["result"]["content"][0]["text"])
+        self.assertIn("metrics", body_full)
+
+        # Real stdio subprocess: survives malformed JSON & non-object JSON, stays silent on notifications
+        stdin_payload = "\n".join([
+            "{not valid json",
+            "[1, 2, 3]",
+            json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+            json.dumps({"jsonrpc": "2.0", "method": "ping"}),
+            json.dumps({"jsonrpc": "2.0", "id": 99, "method": "ping"}),
+        ]) + "\n"
+        proc = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "cosmos_mcp_server.py")],
+            input=stdin_payload, text=True, capture_output=True, check=True, timeout=10,
+        )
+        lines = [json.loads(line) for line in proc.stdout.strip().splitlines() if line.strip()]
+        # Expect 3 responses: parse error (-32700), invalid request (-32600), and ping id=99 (0 replies for the 2 notifications)
+        self.assertEqual(len(lines), 3)
+        self.assertEqual(lines[0]["error"]["code"], -32700)
+        self.assertEqual(lines[1]["error"]["code"], -32600)
+        self.assertEqual(lines[2]["id"], 99)
 
 
 if __name__ == "__main__":

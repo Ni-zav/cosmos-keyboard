@@ -1,3 +1,4 @@
+import shutil
 import sys
 import unittest
 from pathlib import Path
@@ -5,8 +6,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from calibrate_a4 import detect_a4_corners, order_corners, private_output, rectify
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from calibrate_a4 import calibrate_image, detect_a4_corners, order_corners, private_output, rectify
 
 
 class CalibrationTests(unittest.TestCase):
@@ -39,6 +41,50 @@ class CalibrationTests(unittest.TestCase):
         self.assertEqual(info["suggested_orientation"], "landscape")
         self.assertFalse(info["touches_border"])
         np.testing.assert_allclose(corners, gt, atol=6.0)
+
+    def test_sidecar_symlink_escape_and_overwrite_rejected(self):
+        tmp = ROOT / ".local" / "_test_cal_reg"
+        if tmp.exists():
+            shutil.rmtree(tmp)
+        tmp.mkdir(parents=True, exist_ok=True)
+        try:
+            img_path = tmp / "in.png"
+            img = np.full((300, 400, 3), 240, dtype=np.uint8)
+            cv2.imwrite(str(img_path), img)
+
+            # Existing sidecar overlay must block overwrite=False
+            out_png = tmp / "out.png"
+            sidecar = tmp / "out_corners.png"
+            sidecar.write_bytes(b"existing")
+            with self.assertRaises(FileExistsError):
+                calibrate_image(
+                    img_path, out_png, orientation="auto", scale=2,
+                    corners_override=[(20, 20), (180, 20), (180, 260), (20, 260)],
+                    overwrite=False,
+                )
+
+            # Sidecar symlink pointing outside .local/ must be rejected
+            sidecar.unlink()
+            sidecar.symlink_to(ROOT / "README.md")
+            with self.assertRaises(ValueError):
+                calibrate_image(
+                    img_path, out_png, orientation="auto", scale=2,
+                    corners_override=[(20, 20), (180, 20), (180, 260), (20, 260)],
+                    overwrite=True,
+                )
+            sidecar.unlink()
+
+            # Auto orientation follows confirmed portrait corners even on landscape image
+            payload = calibrate_image(
+                img_path, out_png, orientation="auto", scale=2,
+                corners_override=[(20, 20), (180, 20), (180, 260), (20, 260)],
+                overwrite=True,
+            )
+            self.assertEqual(payload["orientation"], "portrait")
+            self.assertEqual(payload["paper_mm"], [210.0, 297.0])
+        finally:
+            if tmp.exists():
+                shutil.rmtree(tmp)
 
 
 if __name__ == "__main__":

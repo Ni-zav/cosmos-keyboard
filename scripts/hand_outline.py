@@ -28,6 +28,7 @@ from hand_landmarks import (
     draw_landmarks_overlay,
     generate_articulated_hand_html,
     private_output,
+    validate_calibration_for_image,
 )
 
 
@@ -196,6 +197,7 @@ def extract_outline_landmarks(image_bgr, scale_px_per_mm, handedness_override=No
 
     # Wrist center: midpoint of silhouette at wrist edge (proximal to palm center)
     ys, xs = np.where(mask > 0)
+    wrist_measured = True
     if wrist_side == "bottom":
         wrist_y = float(np.percentile(ys, 98.5))
         wrist_xs = xs[ys >= wrist_y - 4]
@@ -206,6 +208,7 @@ def extract_outline_landmarks(image_bgr, scale_px_per_mm, handedness_override=No
         wrist_center = np.array([float(np.mean(wrist_xs)), wrist_y], dtype=np.float64)
     else:
         wrist_center = palm_center + np.array([0.0, max_r * 1.15])
+        wrist_measured = False
 
     # Estimate MCP knuckles proximal to the web valleys (~14 mm straight toward wrist
     # along the palm axis, NOT pulled inward along splayed finger directions!)
@@ -266,7 +269,9 @@ def extract_outline_landmarks(image_bgr, scale_px_per_mm, handedness_override=No
     landmarks[13:17] = _finger_chain(ring_mcp, tips[3])
     landmarks[17:21] = _finger_chain(pinky_mcp, tips[4])
 
-    measured_indices = {0, 4, 8, 12, 16, 20}  # Directly extracted from traced contour
+    measured_indices = {4, 8, 12, 16, 20}  # Fingertips directly extracted from traced contour
+    if wrist_measured:
+        measured_indices.add(0)
     return {
         "landmarks_px": [[float(p[0]), float(p[1])] for p in landmarks],
         "measured_indices": sorted(measured_indices),
@@ -293,14 +298,15 @@ def build_profile_from_outline(
     overwrite=False,
 ):
     output = private_output(output_profile_path)
-    if output.exists() and not overwrite:
-        raise FileExistsError("Profile already exists; pass --overwrite")
+    overlay_path = private_output(output.with_name(f"{output.stem}_landmarks.png"))
+    html_path = private_output(output.with_name(f"{output.stem}_articulated.html"))
+    if (output.exists() or overlay_path.exists() or html_path.exists()) and not overwrite:
+        raise FileExistsError("Profile or sidecar artifact already exists; pass --overwrite")
 
-    cal = json.loads(Path(calibration_json_path).read_text())
-    scale = float(cal["nominal_px_per_mm"])
     image = cv2.imread(str(Path(rectified_image_path).expanduser()))
     if image is None:
         raise ValueError(f"Could not load rectified image: {rectified_image_path}")
+    _, scale = validate_calibration_for_image(calibration_json_path, image)
 
     ext = extract_outline_landmarks(image, scale, handedness_override=handedness_override)
     landmarks_px = ext["landmarks_px"]
@@ -309,11 +315,11 @@ def build_profile_from_outline(
         landmarks_px, modified_indices = correct_landmarks_interactive(image, landmarks_px)
 
     landmarks_mm = [[px / scale, py / scale] for px, py in landmarks_px]
-    metrics = compute_hand_metrics(landmarks_mm)
 
     measured_set = set(ext["measured_indices"])
     modified_set = set(modified_indices)
     landmarks_records = []
+    sources_list = []
     for i, (px, py) in enumerate(landmarks_px):
         if i in modified_set:
             src = "manual_corrected"
@@ -321,6 +327,7 @@ def build_profile_from_outline(
             src = "outline_measured"
         else:
             src = "outline_estimated"
+        sources_list.append(src)
         landmarks_records.append({
             "index": i,
             "name": LANDMARK_NAMES[i],
@@ -332,15 +339,15 @@ def build_profile_from_outline(
             "source": src,
         })
 
-    overlay_path = output.with_name(f"{output.stem}_landmarks.png")
+    metrics = compute_hand_metrics(landmarks_mm, landmark_sources=sources_list)
     overlay = draw_landmarks_overlay(image, landmarks_px, metrics)
     # Also mark the 4 web valleys as cyan diamonds on the overlay
     for vx_mm, vy_mm in ext["web_valleys_mm"]:
         vp = (round(vx_mm * scale), round(vy_mm * scale))
         cv2.drawMarker(overlay, vp, (255, 255, 0), cv2.MARKER_DIAMOND, 14, 2, cv2.LINE_AA)
-    cv2.imwrite(str(overlay_path), overlay)
-
-    html_path = output.with_name(f"{output.stem}_articulated.html")
+    overlay_path.parent.mkdir(parents=True, exist_ok=True)
+    if not cv2.imwrite(str(overlay_path), overlay):
+        raise OSError(f"Could not save landmark overlay PNG: {overlay_path}")
 
     profile = {
         "schema": "hand-profile-v1",

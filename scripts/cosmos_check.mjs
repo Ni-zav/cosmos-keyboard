@@ -30,6 +30,7 @@ const vite = await createServer({
   logLevel: 'error',
 });
 
+let exitCode = 1;
 try {
   const { decodeConfigIdk } = await vite.ssrLoadModule('/src/lib/worker/config.serialize.ts');
   const { fromCosmosConfig } = await vite.ssrLoadModule('/src/lib/worker/config.cosmos.ts');
@@ -43,11 +44,17 @@ try {
   const geos = newFullGeometry(full);
 
   const report = { sides: {}, total_issues: 0, total_keys: 0 };
+  const activeSides = Object.keys(full).filter((k) => full[k]);
+  if (activeSides.length === 0) {
+    throw new Error('Decoded config produced zero keyboard sides');
+  }
 
-  for (const side of ['left', 'right']) {
+  for (const side of activeSides) {
     const conf = full[side];
     const geo = geos[side];
-    if (!conf || !geo) continue;
+    if (!geo) {
+      throw new Error(`Missing computed geometry for side '${side}'`);
+    }
 
     const errs = [...checkConfig(conf, geo, true, side)];
     const trsfs3d = geo.keyHolesTrsfs;
@@ -72,8 +79,16 @@ try {
     report.total_keys += conf.keys.length;
   }
 
+  if (report.total_keys <= 0) {
+    throw new Error('Decoded config contains zero keys');
+  }
+
   console.log(JSON.stringify(report, null, 2));
-  process.exit(report.total_issues === 0 ? 0 : 1);
+  exitCode = report.total_issues === 0 ? 0 : 1;
+} catch (err) {
+  console.error(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }));
+  exitCode = 2;
 } finally {
   await vite.close();
 }
+process.exit(exitCode);

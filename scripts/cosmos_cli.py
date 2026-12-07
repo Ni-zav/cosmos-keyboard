@@ -211,7 +211,8 @@ def patch_hand_profile(profile, patch):
             lm["y_mm"] = round(float(item["y_mm"]), 3)
             lm["source"] = "manual_corrected"
     pts_mm = [[lm["x_mm"], lm["y_mm"]] for lm in updated["landmarks"]]
-    updated["metrics"] = compute_hand_metrics(pts_mm)
+    sources = [lm.get("source", "unknown") for lm in updated["landmarks"]]
+    updated["metrics"] = compute_hand_metrics(pts_mm, landmark_sources=sources)
     return updated
 
 
@@ -263,7 +264,7 @@ def evaluate_reach(cfg, hands_data, side="right"):
             )
         finger_reports[finger] = {
             "column_index": col_idx,
-            "measured_phalanges_mm": round(phalanges_mm, 2),
+            "model_phalanges_mm": round(phalanges_mm, 2),
             "ideal_stagger_mm": ideal_stagger,
             "config_stagger_mm": actual_stagger,
             "stagger_diff_mm": stagger_diff,
@@ -278,6 +279,7 @@ def evaluate_reach(cfg, hands_data, side="right"):
         "layout": f"{rows}x{cols}+{cfg['layout']['thumb_keys']}",
         "fingers": finger_reports,
         "warnings": warnings,
+        "provenance_note": "Derived from Cosmos hands.json model segments (may include projected 2D, estimated, or mirrored joints).",
         "disclaimer": "Geometric reach estimate only; verify with a 1:1 printed layout and 3D mockup.",
     }
 
@@ -298,38 +300,79 @@ def export_1to1_svg(cfg, output_svg_path, overwrite=False):
     splay = cfg["ergonomics"]["column_splay_deg"]
     key_w, key_h = 18.0, 18.0
 
-    # A4 landscape canvas in mm (297 x 210 mm)
+    # A4 landscape canvas in mm (297 x 210 mm) with header reserved at top (y < 34mm)
     w_mm, h_mm = 297.0, 210.0
-    ox, oy = 40.0, 120.0
+    margin_x, top_margin, bot_margin = 12.0, 34.0, 10.0
 
-    rects = []
+    # Compute raw key centers before centering on printable area
+    key_specs = []
     for c in range(cols):
-        cx = ox + c * px
+        cx = c * px
         stagger = staggers[c]
         angle = splay[c]
         for r in range(rows):
-            cy = oy - stagger - r * py
-            rects.append(
-                f'<g transform="translate({cx:.2f},{cy:.2f}) rotate({angle:.2f})">'
-                f'<rect x="{-key_w/2:.2f}" y="{-key_h/2:.2f}" width="{key_w:.2f}" height="{key_h:.2f}" '
-                f'rx="1.5" fill="none" stroke="#111" stroke-width="0.4"/>'
-                f'<circle cx="0" cy="0" r="0.8" fill="#666"/>'
-                f'<text x="0" y="1.5" font-size="3.2" text-anchor="middle" fill="#444">R{r}C{c}</text>'
-                f"</g>"
-            )
+            cy = -stagger - r * py
+            key_specs.append(("key", cx, cy, angle, f"R{r}C{c}"))
 
-    # Thumb cluster arc
-    tx0 = ox + (cols - 2) * px + cfg["ergonomics"]["thumb_offset_mm"][0]
-    ty0 = oy - cfg["ergonomics"]["thumb_offset_mm"][1]
-    for t in range(thumb_n):
-        ang = 12.0 * t
-        tx = tx0 + t * (px * 1.05) * math.cos(math.radians(ang))
-        ty = ty0 + t * (px * 1.05) * math.sin(math.radians(ang))
+    tx0 = (cols - 2) * px + cfg["ergonomics"]["thumb_offset_mm"][0]
+    ty0 = -cfg["ergonomics"]["thumb_offset_mm"][1]
+    if thumb_n <= 4:
+        for t in range(thumb_n):
+            ang = 12.0 * t
+            tx = tx0 + t * (px * 1.05) * math.cos(math.radians(ang))
+            ty = ty0 + t * (px * 1.05) * math.sin(math.radians(ang))
+            key_specs.append(("thumb", tx, ty, ang, f"T{t}"))
+    else:
+        # 2-row Manuform-style thumb cluster (keeps 5-6 thumb keys compact inside A4)
+        for t in range(thumb_n):
+            row_t = t // 3
+            col_t = t % 3
+            ang = 18.0
+            rad = math.radians(ang)
+            tx = tx0 + (col_t * px - row_t * py * 0.4) * math.cos(rad) - (row_t * py) * math.sin(rad)
+            ty = ty0 + (col_t * px - row_t * py * 0.4) * math.sin(rad) + (row_t * py) * math.cos(rad)
+            key_specs.append(("thumb", tx, ty, ang, f"T{t}"))
+
+    # Bounding box including half-diagonal of rotated keycaps
+    half_diag = math.hypot(key_w / 2.0, key_h / 2.0)
+    min_x = min(s[1] for s in key_specs) - half_diag
+    max_x = max(s[1] for s in key_specs) + half_diag
+    min_y = min(s[2] for s in key_specs) - half_diag
+    max_y = max(s[2] for s in key_specs) + half_diag
+
+    span_w = max_x - min_x
+    span_h = max_y - min_y
+    margin_x, top_margin, bot_margin = 12.0, 34.0, 10.0
+
+    # Choose A4 landscape (297x210) or portrait (210x297) automatically to avoid clipping
+    w_mm, h_mm = 297.0, 210.0
+    if span_w <= (297.0 - 2.0 * margin_x) and span_h <= (210.0 - top_margin - bot_margin):
+        w_mm, h_mm = 297.0, 210.0
+    elif span_w <= (210.0 - 2.0 * margin_x) and span_h <= (297.0 - top_margin - bot_margin):
+        w_mm, h_mm = 210.0, 297.0
+    else:
+        raise ValueError(
+            f"1:1 layout ({span_w:.1f}x{span_h:.1f} mm) exceeds printable A4 area in both landscape and portrait"
+        )
+
+    avail_w = w_mm - 2.0 * margin_x
+    avail_h = h_mm - top_margin - bot_margin
+    ox = margin_x + (avail_w - span_w) / 2.0 - min_x
+    oy = top_margin + (avail_h - span_h) / 2.0 - min_y
+
+    rects = []
+    for kind, x, y, angle, label in key_specs:
+        cx, cy = ox + x, oy + y
+        stroke = "#111" if kind == "key" else "#0055cc"
+        sw = "0.4" if kind == "key" else "0.45"
+        fill_txt = "#444" if kind == "key" else "#0055cc"
+        dot = '<circle cx="0" cy="0" r="0.8" fill="#666"/>' if kind == "key" else ""
         rects.append(
-            f'<g transform="translate({tx:.2f},{ty:.2f}) rotate({ang:.2f})">'
+            f'<g transform="translate({cx:.2f},{cy:.2f}) rotate({angle:.2f})">'
             f'<rect x="{-key_w/2:.2f}" y="{-key_h/2:.2f}" width="{key_w:.2f}" height="{key_h:.2f}" '
-            f'rx="1.5" fill="none" stroke="#0055cc" stroke-width="0.45"/>'
-            f'<text x="0" y="1.5" font-size="3.2" text-anchor="middle" fill="#0055cc">T{t}</text>'
+            f'rx="1.5" fill="none" stroke="{stroke}" stroke-width="{sw}"/>'
+            f'{dot}'
+            f'<text x="0" y="1.5" font-size="3.2" text-anchor="middle" fill="{fill_txt}">{label}</text>'
             f"</g>"
         )
 
@@ -356,10 +399,12 @@ def main():
 
     p_info = sub.add_parser("profile-info", help="Inspect a hand-profile-v1 JSON")
     p_info.add_argument("--profile", required=True)
+    p_info.add_argument("--include-measurements", action="store_true", help="Print numeric measurements to stdout")
 
     p_patch = sub.add_parser("profile-patch", help="Patch a hand-profile-v1 JSON and recompute metrics")
     p_patch.add_argument("--profile", required=True)
     p_patch.add_argument("--patch-json", required=True)
+    p_patch.add_argument("--include-measurements", action="store_true")
 
     p_exp = sub.add_parser("export-cosmos-hands", help="Convert hand-profile-v1 to Cosmos hands.json (v2)")
     p_exp.add_argument("--profile", required=True)
@@ -367,9 +412,11 @@ def main():
     p_exp.add_argument("--output", required=True)
     p_exp.add_argument("--no-mirror", action="store_true")
     p_exp.add_argument("--overwrite", action="store_true")
+    p_exp.add_argument("--include-measurements", action="store_true")
 
     p_val = sub.add_parser("validate-hands", help="Validate a Cosmos hands.json file")
     p_val.add_argument("--hands", required=True)
+    p_val.add_argument("--include-measurements", action="store_true")
 
     p_cinit = sub.add_parser("config-init", help="Create a baseline keyboard config inside .local/")
     p_cinit.add_argument("--preset", choices=sorted(LAYOUT_PRESETS), default="4x6+4")
@@ -388,6 +435,7 @@ def main():
     p_reach.add_argument("--config", required=True)
     p_reach.add_argument("--hands", required=True)
     p_reach.add_argument("--side", choices=["left", "right"], default="right")
+    p_reach.add_argument("--include-measurements", action="store_true")
 
     p_svg = sub.add_parser("export-preview", help="Export a 1:1 printable SVG layout inside .local/")
     p_svg.add_argument("--config", required=True)
@@ -399,21 +447,28 @@ def main():
         if args.command == "profile-info":
             p = _safe_private_read(args.profile)
             data = json.loads(p.read_text())
-            print(json.dumps({
+            out = {
+                "path": str(p),
                 "schema": data.get("schema"),
                 "handedness": data.get("handedness"),
                 "pose": data.get("pose"),
-                "metrics": data.get("metrics"),
-                "thickness_mm": data.get("thickness_mm"),
+                "contains_estimated_joints": (data.get("metrics") or {}).get("contains_estimated_joints"),
                 "validation": data.get("validation"),
-            }, indent=2))
+            }
+            if args.include_measurements:
+                out["metrics"] = data.get("metrics")
+                out["thickness_mm"] = data.get("thickness_mm")
+            print(json.dumps(out, indent=2))
 
         elif args.command == "profile-patch":
             p = _safe_private_read(args.profile)
             data = json.loads(p.read_text())
             updated = patch_hand_profile(data, json.loads(args.patch_json))
             p.write_text(json.dumps(updated, indent=2) + "\n")
-            print(json.dumps({"status": "updated", "metrics": updated["metrics"]}, indent=2))
+            out = {"status": "updated", "path": str(p)}
+            if args.include_measurements:
+                out["metrics"] = updated["metrics"]
+            print(json.dumps(out, indent=2))
 
         elif args.command == "export-cosmos-hands":
             p = _safe_private_read(args.profile)
@@ -422,18 +477,19 @@ def main():
                 p, args.output, mirror_other_hand=not args.no_mirror,
                 second_profile_path=p2, overwrite=args.overwrite,
             )
-            staggers = compute_cosmos_staggers_mm(hands["right"], version=hands["version"])
-            print(json.dumps({"status": "exported", "version": hands["version"], "right_staggers_mm": staggers}, indent=2))
+            out = {"status": "exported", "path": str(private_output(args.output)), "version": hands["version"]}
+            if args.include_measurements:
+                out["right_staggers_mm"] = compute_cosmos_staggers_mm(hands["right"], version=hands["version"])
+            print(json.dumps(out, indent=2))
 
         elif args.command == "validate-hands":
             p = _safe_private_read(args.hands)
             hands = json.loads(p.read_text())
             validate_cosmos_hands(hands)
-            print(json.dumps({
-                "valid": True,
-                "version": hands["version"],
-                "right_staggers_mm": compute_cosmos_staggers_mm(hands["right"], version=hands["version"]),
-            }, indent=2))
+            out = {"valid": True, "path": str(p), "version": hands["version"]}
+            if args.include_measurements:
+                out["right_staggers_mm"] = compute_cosmos_staggers_mm(hands["right"], version=hands["version"])
+            print(json.dumps(out, indent=2))
 
         elif args.command == "config-init":
             out = private_output(args.output)
@@ -443,7 +499,7 @@ def main():
             cfg = create_baseline_config(preset=args.preset, hands_data=hands)
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(json.dumps(cfg, indent=2) + "\n")
-            print(json.dumps(cfg, indent=2))
+            print(json.dumps({"status": "created", "path": str(out), "preset": cfg["preset"]}, indent=2))
 
         elif args.command == "config-get":
             p = _safe_private_read(args.config)
@@ -456,12 +512,22 @@ def main():
             cfg = json.loads(p.read_text())
             updated = patch_keyboard_config(cfg, json.loads(args.patch_json))
             p.write_text(json.dumps(updated, indent=2) + "\n")
-            print(json.dumps(updated, indent=2))
+            print(json.dumps({"status": "updated", "path": str(p)}, indent=2))
 
         elif args.command == "evaluate-reach":
             cfg = json.loads(_safe_private_read(args.config).read_text())
             hands = json.loads(_safe_private_read(args.hands).read_text())
-            print(json.dumps(evaluate_reach(cfg, hands, side=args.side), indent=2))
+            rep = evaluate_reach(cfg, hands, side=args.side)
+            if not args.include_measurements:
+                rep = {
+                    "side": rep["side"],
+                    "layout": rep["layout"],
+                    "warning_count": len(rep["warnings"]),
+                    "all_within_heuristic": all(f["within_heuristic"] for f in rep["fingers"].values()),
+                    "provenance_note": rep["provenance_note"],
+                    "disclaimer": rep["disclaimer"],
+                }
+            print(json.dumps(rep, indent=2))
 
         elif args.command == "export-preview":
             cfg = json.loads(_safe_private_read(args.config).read_text())
