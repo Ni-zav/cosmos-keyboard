@@ -1,0 +1,42 @@
+# Roadmap and inventory
+
+Snapshot: 2026-12-07. Current phase: V0 (hand measurement and geometry validation), procurement partially started.
+
+| Gate | Deliverable | Status |
+|---|---|---|
+| 0 | Requirements and historical research | Initial research complete |
+| 1 | A4 photo calibration, validated local measurements, Cosmos hand schema adapter | In progress; no measured profile yet |
+| 2 | Native Cosmos checkout, baseline configuration, 1:1 layouts and reach comparison | Pending |
+| 3 | Switch/plate fit coupon, inexpensive one-half mockup, electrical BOM | Pending |
+| 4 | One-half diode matrix and QMK test, then second half and split transport | Pending |
+| 5 | Full assembly, case and daily-use validation | Pending |
+| 6 | Optional trackball/scroll roller, polished enclosure or PCB | Pending |
+
+## Hardware
+
+| Item | State | Quantity / action |
+|---|---|---|
+| Diodes | Purchased | Exact part number, count and polarity to verify |
+| Three-pin item | Purchased | Type, pitch, mating connector, rating and pinout unverified; possibly split connector |
+| RP2040-Zero | Not purchased | Two planned; verify exposed GPIO and firmware compatibility |
+| MX switches | Not purchased for this build | Count after layout; investigate reuse |
+| Keycaps | Not purchased for this build | Reuse if compatible |
+| Wiring, USB and split cable | Not confirmed | Identify existing stock |
+| Trackball, optical sensor, scroll roller | Not purchased | Design option; resolve sensor and controller interfaces |
+| Case, fasteners, sockets | Not purchased | Validate tolerances and cost first |
+
+## Design alternatives
+
+A: Historical 3 rows x 6 columns + 3 thumb keys per half (42 total), minimal handwired budget baseline. Historical budget Rp250k–450k, not a current quote.
+B: 4 rows x 6 columns plus thumb cluster per half.
+C: 5 rows x 6 columns plus thumb cluster per half.
+B/C explore curved wells and thumb trackball/physical scroll roller. Layout, handedness of pointing controls, key count, switch sockets, matrix and GPIO are not frozen.
+
+## Gate criteria
+
+- Calibrate A4 using visible corners; compare independent ruler distances and repeat photos. Aim for <=2 mm discrepancy on check lengths; reject inaccurate or occluded samples.
+- Run upstream UI and scanner locally, then validate real native hand-data schema and import/export round trip. Compare baseline layouts in millimetres.
+- Print flat 1:1 layout (disable printer scaling; verify a reference line) and use a small printed curved/plate prototype for actual 3D fit. Reach estimates are not ergonomic certification.
+- Confirm component drawings, switch plate retention, sensor envelope, GPIO, matrix diode orientation and power design before purchases/assembly.
+- Test each switch and split link. Disconnect USB power before connecting/disconnecting an unvalidated powered split link. Do not connect two USB power sources in a simple shared-power design. Do not repurpose USB-C connectors with custom non-USB pinouts.
+- Trackball and scroll hardware only after a basic keyboard works, unless needed earlier for clearance planning.

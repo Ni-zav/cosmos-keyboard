@@ -1,0 +1,16 @@
+# PRIVATE: never force-add personal data
+/.local/
+/private/
+/personal/
+/hand-scans/
+/exports/
+/vendor/
+**/hands.json
+**/hand-profile.json
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
