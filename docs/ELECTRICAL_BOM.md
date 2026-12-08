@@ -24,15 +24,15 @@ The Waveshare RP2040-Zero exposes `20` castellation edge pins (`GP0–GP15`, `GP
 
 Inspect these two items **before** ordering anything else or assigning a schematic pinout:
 
-1. **Diodes (purchased)**
-   - [ ] Confirm exact part number (e.g., `1N4148` axial DO-35 vs `1N4148W` SOD-123 SMD).
-   - [ ] Count stock: need at least `64` (recommend `75+` with spares).
-   - [ ] Note cathode band marking and verify forward drop (`~0.6–0.7 V`) with a multimeter in diode mode.
-2. **Unidentified 3-pin component (purchased)**
-   - [ ] Identify exact component type (e.g., 3.5 mm TRS jack, JST-XH/PH 3-pin, GX12-3, or 2.54 mm header).
-   - [ ] Measure pin pitch and mechanical envelope; confirm mating plug/cable is available.
-   - [ ] Check whether it is suitable for a **3-wire split link** (`VCC`, `GND`, `DATA` for half-duplex UART) — **do not assign pinout until verified**.
-   - [ ] Confirm safe mating behavior: **never plug/unplug a powered TRS jack** (TRS shorts pins during insertion).
+1. **Diodes (purchased — visually identified)**
+   - Observed: DO-35 axial glass-body switching diodes (`1N4148`-style) on paper tape strips with a black cathode band.
+   - [ ] Confirm exact part marking on the glass body (`1N4148` or equivalent) and count stock (need at least `64`, recommend `75+` with spares).
+   - [ ] Verify cathode band orientation and forward drop (`~0.6–0.7 V`) with a multimeter in diode mode.
+2. **Three-pin connector kit (purchased — visually identified, pinout still provisional)**
+   - Observed: White 3-pin wire-to-board connector kit (likely **JST-XH, 2.50 mm pitch**): 1× shrouded 3-pin header, 1× mating 3-pin housing, and loose crimp terminals.
+   - [ ] Measure pin pitch (`2.50 mm` JST-XH vs `2.54 mm` DuPont/KF2510) and check how many complete pairs you have (a 2-half split link needs **2× headers + 2× housings**; a single pair works for an internal sub-harness).
+   - [ ] Confirm wire gauge compatibility (`24–28 AWG` for JST-XH) and crimping method.
+   - [ ] **Do not assign the 3-wire split pinout (`VCC`, `GND`, `DATA`) until pitch, pair count, and physical mounting are confirmed.**
 
 ## 4. Provisional Shopping List (Hold Until Gates 1–3 Pass)
 

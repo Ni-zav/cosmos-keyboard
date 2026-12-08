@@ -16,8 +16,8 @@ Snapshot: 2026-12-07. Current phase: V0 (hand measurement and geometry validatio
 
 | Item | State | Quantity / action |
 |---|---|---|
-| Diodes | Purchased | Exact part number, count and polarity to verify |
-| Three-pin item | Purchased | Type, pitch, mating connector, rating and pinout unverified; possibly split connector |
+| Diodes | Purchased | DO-35 axial glass-body diodes (`1N4148`-style, black cathode band) on tape strips; verify exact count (`>= 64`) and part marking |
+| Three-pin item | Purchased | White 3-pin wire-to-board connector kit (likely JST-XH 2.50 mm: shrouded header, mating housing, loose crimp terminals); verify pitch, quantity of pairs for split link, and keep pinout unfinalized |
 | RP2040-Zero | Not purchased | Two planned; verify exposed GPIO and firmware compatibility |
 | MX switches | Not purchased for this build | Count after layout; investigate reuse |
 | Keycaps | Not purchased for this build | Reuse if compatible |
