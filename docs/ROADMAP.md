@@ -17,11 +17,11 @@ Snapshot: 2026-12-07. Current phase: V0 (hand measurement and geometry validatio
 | Item | State | Quantity / action |
 |---|---|---|
 | Diodes | Purchased | DO-35 axial glass-body diodes (`1N4148`-style, black cathode band) on tape strips; verify exact count (`>= 64`) and part marking |
-| Three-pin item | Purchased | White 3-pin wire-to-board connector kit (likely JST-XH 2.50 mm: shrouded header, mating housing, loose crimp terminals); verify pitch, quantity of pairs for split link, and keep pinout unfinalized |
-| RP2040-Zero | Not purchased | Two planned; verify exposed GPIO and firmware compatibility |
-| MX switches | Not purchased for this build | Count after layout; investigate reuse |
-| Keycaps | Not purchased for this build | Reuse if compatible |
-| Wiring, USB and split cable | Not confirmed | Identify existing stock |
+| Three-pin item | Purchased (2 pairs) | 2× white 3-pin wire-to-board connector pairs (likely JST-XH 2.50 mm: 2× shrouded headers, 2× mating housings, loose crimp terminals) — sufficient for both ends of a 3-wire split link; verify pitch, crimping, and case cutout before finalizing pinout |
+| RP2040-Zero | Not purchased | Two planned (wired split); verify exposed GPIO and firmware compatibility |
+| MX switches | Not purchased for this build | Count after layout (`~70` for 64-key + spares); investigate reuse |
+| Keycaps | Not purchased for this build | `60+` 1u (XDA/DSA) + `4×` 1.5u for long thumb keys; reuse if compatible |
+| Wiring, USB and split cable | Not purchased | Wired build: need 24–28 AWG matrix hookup wire (`~5 m`), 3-conductor split cable wire (`26–28 AWG`, `30–50 cm`), and 1× USB-C data cable |
 | Trackball, optical sensor, scroll roller | Not purchased | Design option; resolve sensor and controller interfaces |
 | Case, fasteners, sockets | Not purchased | Validate tolerances and cost first |
 

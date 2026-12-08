@@ -28,24 +28,34 @@ Inspect these two items **before** ordering anything else or assigning a schemat
    - Observed: DO-35 axial glass-body switching diodes (`1N4148`-style) on paper tape strips with a black cathode band.
    - [ ] Confirm exact part marking on the glass body (`1N4148` or equivalent) and count stock (need at least `64`, recommend `75+` with spares).
    - [ ] Verify cathode band orientation and forward drop (`~0.6–0.7 V`) with a multimeter in diode mode.
-2. **Three-pin connector kit (purchased — visually identified, pinout still provisional)**
-   - Observed: White 3-pin wire-to-board connector kit (likely **JST-XH, 2.50 mm pitch**): 1× shrouded 3-pin header, 1× mating 3-pin housing, and loose crimp terminals.
-   - [ ] Measure pin pitch (`2.50 mm` JST-XH vs `2.54 mm` DuPont/KF2510) and check how many complete pairs you have (a 2-half split link needs **2× headers + 2× housings**; a single pair works for an internal sub-harness).
-   - [ ] Confirm wire gauge compatibility (`24–28 AWG` for JST-XH) and crimping method.
-   - [ ] **Do not assign the 3-wire split pinout (`VCC`, `GND`, `DATA`) until pitch, pair count, and physical mounting are confirmed.**
+2. **Three-pin connector kit (purchased — 2× pairs confirmed, pinout still provisional)**
+   - Observed: **2×** white 3-pin wire-to-board connector pairs (likely **JST-XH, 2.50 mm pitch**): 2× shrouded 3-pin headers, 2× mating 3-pin housings, and loose crimp terminals. Having 2 pairs covers both halves of a removable 3-wire split interconnect.
+   - [ ] Measure pin pitch (`2.50 mm` JST-XH vs `2.54 mm` DuPont/KF2510) and confirm wire gauge (`24–28 AWG`).
+   - [ ] Verify crimping method on the loose metal terminals (crimp tool or careful pliers + minimal solder on wire barrel) and check Cosmos case mounting/cutout (Cosmos defaults to TRRS/USB cutouts, so verify whether the JST-XH header mounts inside a slot or needs a small case cutout edit).
+   - [ ] **Do not assign the 3-wire split pinout (`VCC`, `GND`, `DATA`) until pitch and physical mounting are confirmed.**
 
 ## 4. Provisional Shopping List (Hold Until Gates 1–3 Pass)
 
+### Electronics & Core Parts
 | Item | Provisional qty | Notes |
 |---|---:|---|
+| RP2040-Zero MCU boards | 2 | Wired split (one per half); verify USB-C socket orientation in case design |
 | Cherry MX-compatible switches | 70 | `64` needed + `6` spares; reuse existing switches if available |
 | Keycaps (1u) | 60+ | XDA or DSA uniform profile strongly recommended for sculpted keywells |
 | Keycaps (1.5u, no stabilizers needed) | 4 | **Important:** the 2 primary vertical thumb keys per half use `1.5u` caps (standard 60% kits often lack 4× `1.5u` caps — check kit contents!) |
-| RP2040-Zero MCU boards | 2 | One per half; verify USB-C socket orientation in case design |
-| Hookup wire (24–28 AWG) | ~5 m | Solid-core or silicone stranded for handwiring matrix |
-| Split interconnect cable | 1 | Match verified connector from Section 3 |
-| USB-C data cable | 1 | Data-capable (not charge-only) to connect master half to host |
+
+### Wires & Cables (Wired Split Build)
+| Item | Provisional qty | Notes |
+|---|---:|---|
+| Internal matrix hookup wire (`24–28 AWG`) | ~5 m | Solid-core `24 AWG` (holds shape for handwired rows/cols) or flexible silicone stranded `26–28 AWG` for MCU jumpers |
+| Split interconnect cable wire (3-conductor) | ~0.5 m | Flexible `26–28 AWG` 3-wire cable (or `3×` silicone stranded wires + braided sleeve/heat-shrink) to crimp into the two 3-pin housings |
+| USB-C data cable | 1 | **Data-capable** (not charge-only) from master half to host PC |
+
+### Case Hardware & Assembly Consumables
+| Item | Provisional qty | Notes |
+|---|---:|---|
 | M3 heat-set inserts / screws + rubber feet | 1 set | Confirm fastener sizes after Cosmos case export |
+| Soldering & crimp supplies (if not owned) | — | Solder (`60/40` or lead-free), flux, heat-shrink tubing (for split cable strain relief), flush cutters, multimeter |
 
 ## 5. Electrical Safety Rules
 
