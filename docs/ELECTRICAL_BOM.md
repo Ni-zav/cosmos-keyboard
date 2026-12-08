@@ -34,15 +34,22 @@ Inspect these two items **before** ordering anything else or assigning a schemat
    - [ ] Verify crimping method on the loose metal terminals (crimp tool or careful pliers + minimal solder on wire barrel) and check Cosmos case mounting/cutout (Cosmos defaults to TRRS/USB cutouts, so verify whether the JST-XH header mounts inside a slot or needs a small case cutout edit).
    - [ ] **Do not assign the 3-wire split pinout (`VCC`, `GND`, `DATA`) until pitch and physical mounting are confirmed.**
 
-## 4. Provisional Shopping List (Hold Until Gates 1–3 Pass)
+3. **MX switches (on hand — reuse, pending count & fit check)**
+   - Observed: Existing stash of clear and brown MX-style switches.
+   - [ ] Confirm count (`>= 64` working switches, ideally `70+` with spares).
+   - [ ] Test snap-fit in the printed MX fit coupon (`scripts/generate_fit_coupon.py`, `13.8–14.2 mm`) and note 3-pin vs 5-pin housing.
+4. **Keycaps (on hand — reuse, pending profile & 1.5u thumb check)**
+   - Observed: Existing clear-colored keycaps from Royal Kludge / Monsgeek boards.
+   - [ ] Confirm profile (e.g., OEM/Cherry vs uniform XDA/DSA — sculpted keywells feel best with uniform or carefully row-matched caps).
+   - [ ] Check if **4× `1.5u`** caps are available for the 2 primary vertical thumb keys per half (if only `1.25u` or `1u` caps are available, we can adjust the Cosmos thumb key size before final case export).
+
+## 4. Provisional Shopping List (What Still Needs to Be Bought)
 
 ### Electronics & Core Parts
 | Item | Provisional qty | Notes |
 |---|---:|---|
 | RP2040-Zero MCU boards | 2 | Wired split (one per half); verify USB-C socket orientation in case design |
-| Cherry MX-compatible switches | 70 | `64` needed + `6` spares; reuse existing switches if available |
-| Keycaps (1u) | 60+ | XDA or DSA uniform profile strongly recommended for sculpted keywells |
-| Keycaps (1.5u, no stabilizers needed) | 4 | **Important:** the 2 primary vertical thumb keys per half use `1.5u` caps (standard 60% kits often lack 4× `1.5u` caps — check kit contents!) |
+| *Keycaps (1.5u, optional)* | *4* | *Only needed if your existing Royal Kludge / Monsgeek set lacks 4× `1.5u` caps and you keep `1.5u` thumb keys* |
 
 ### Wires & Cables (Wired Split Build)
 | Item | Provisional qty | Notes |
