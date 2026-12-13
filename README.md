@@ -2,7 +2,9 @@
 
 A local-first, open engineering project for a hand-fitted, handwired split keyboard built with the upstream [Cosmos Keyboard Generator](https://github.com/rianadon/Cosmos-Keyboards).
 
-**Status (2026-12-07): V0 — measurement and geometry; no assembled prototype.** Only diodes and an unidentified three-pin component have been purchased. See [roadmap](docs/ROADMAP.md).
+**Status (2026-12-13): V0 — measurement and geometry; no assembled prototype.** Diodes and three-pin connectors are reported purchased; existing MX switches/keycaps are candidates for reuse. RP2040-Zero controllers and hot-swap sockets are not purchased. See [roadmap and price references](docs/ROADMAP.md).
+
+Preferred build candidate: a 64-key wired split with separate Cosmos Klavgen printed holders, standard compatible Kailh MX hot-swap sockets and two RP2040-Zero controllers. No dedicated switch PCBs; geometry, GPIO and holder fit remain unvalidated. Source electronics from domestic stock and fabricate custom parts locally to avoid direct import/customs handling.
 
 ## Start here
 
