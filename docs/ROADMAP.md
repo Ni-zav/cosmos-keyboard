@@ -12,6 +12,21 @@ Snapshot: 2026-12-13. Current phase: V0 (hand measurement and geometry validatio
 | 5 | Full assembly, case and daily-use validation | Pending |
 | 6 | Optional trackball/scroll roller, polished enclosure or PCB | Pending |
 
+## Visual project gates
+
+```mermaid
+flowchart TD
+    G0["0 — Initial research complete"] --> G1["1 — Measurement in progress"]
+    G1 --> G2["2 — Native Cosmos and layout comparison"]
+    G2 --> G3["3 — Fit coupons and BOM"]
+    G3 --> G4["4 — Matrix and split tests"]
+    G4 --> G5["5 — Full assembly"]
+    G5 --> G6["6 — Optional features"]
+    G3 -->|Fit fails| G2
+    G4 -->|Electrical test fails| G3
+```
+
+Only initial research is complete; arrows express dependencies, not completed milestones.
 ## Hardware
 
 | Item | State | Quantity / action |
@@ -42,6 +57,25 @@ B/C explore curved wells and thumb trackball/physical scroll roller. Layout, han
 - Procurement constraint: domestic Indonesian stock for standard electronics (no direct overseas orders/customs handling); fabricate custom holders/cases and any future custom PCBs in Indonesia. Domestic listings do not establish Indonesian manufacture of the electronics themselves. Imported Amoeba/flex kits and offshore PCB fabrication are excluded from the current plan.
 - Local single-layer FR4 modular PCB is a fallback only if holders fail or assembly requirements justify it; obtain a domestic fabrication quote and physical sample first. Do not assume local sales imply local fabrication. True flexible PCB availability is unverified.
 
+### Choose a switch-mounting approach
+
+```mermaid
+flowchart TD
+    A{"Need replaceable switches?"}
+    A -->|No| B["Direct solder: mx-better candidate"]
+    A -->|Yes| C{"Domestic stock of compatible sockets?"}
+    C -->|Yes| D["Separate Klavgen holder coupon"]
+    D --> E{"Fit and repeated swaps pass?"}
+    E -->|Yes| F["Klavgen PCB-free hot-swap"]
+    E -->|No| G["Revise holder or test integrated mx-hotswap"]
+    C -->|No| B
+    G --> H{"Still unsuitable?"}
+    H -->|Yes| I["Direct solder or locally fabricated modular PCB sample"]
+    H -->|No| F
+    I -.-> J["No direct overseas orders"]
+```
+
+See [bench guide](BUILD_GUIDE.md) for mechanical stack-ups, matrix diagrams and printing checklist.
 ### Controller price references
 
 Source: user-provided Shopee search screenshots observed 2026-12-13. Prices are promotional listing snapshots in IDR, not invoices or confirmed variants. Seller location is dispatch location, not manufacturing origin. No item in this table has been purchased. Shipping and vouchers excluded; no listing URLs supplied.
@@ -85,6 +119,17 @@ Excludes case/plate, controller mounts, tools, split cable/connectors, USB cable
 - Print sequence: switch/socket tolerance coupons → 5–10 Klavgen holders and small curved cluster → one-half ergonomic mockup → final left/right shells, bottom covers, mounts and remaining holders after validation. Check nozzle/filament profile and dimensional fit on the actual printer. Start with manufacturer profile / generic PLA profile tuned to the exact filament, 0.4 mm nozzle and ~0.20 mm layers as trial settings, not tested settings. Use proper orientation/supports; inspect wall thickness and screw interfaces. Slice all parts in Bambu Studio/OrcaSlicer and record grams, meters, support/waste, machine time and actual cost separately. Follow printer guidance for PLA chamber ventilation. Keep personalized STLs/3MF and hand geometry in ignored .local/ or private storage; never commit them.
 - Domestic procurement constraint remains; friend printing is local fabrication. The prior Rp30,000–90,000 holder outsourcing allowance is an alternative, not an additional charge if holders are successfully printed using the same spool.
 
+#### Filament and cash flow
+
+```mermaid
+flowchart TD
+    A["Buy 1 kg spool: Rp200k cash"] --> B["Base estimate: 150 m / 433 g / Rp86.6k consumed"]
+    B --> C["20% allowance: total 180 m / 520 g"]
+    C --> D["Estimated consumed value Rp104k"]
+    A --> E["After allowance: about 480 g remaining"]
+```
+
+*Nominal 1.75 mm diameter and 1.20 g/cm³; not a slicer result.*
 #### Combined provisional cash budget (friend-print scenario)
 
 | Item | Cash budget Rp |
@@ -120,6 +165,27 @@ Hot-swap: COLUMN -- [MX switch via Kailh socket] -- [1N4148 A -> K] -- ROW
 
 A = anode; K = cathode (banded end). In this example the cathode faces the row; reverse all diodes consistently if using ROW2COL instead. Match the physical wiring to QMK `diode_direction`. Do not connect both switch terminals together through the socket. Solder the diode to one switch pin (direct) or one socket terminal (hot-swap), then connect its other end to the appropriate matrix bus. The other switch pin/socket terminal connects to the other bus. Insulate exposed joints as needed, provide strain relief, and inspect for shorts before powering. Verify actual switch/holder geometry and upstream part names before printing.
 
+### Electrical path comparison
+
+```mermaid
+flowchart TD
+    subgraph D["Direct solder"]
+      DC["Column bus"] --- DS["MX switch pins"]
+      DS --- DA["1N4148 anode A"]
+      DA --> DK["Cathode K — band"]
+      DK --- DR["Row bus"]
+    end
+    subgraph H["Hot-swap"]
+      HC["Column bus"] --- HS["Socket terminal 1"]
+      HS --- SW["Removable MX switch"]
+      SW --- HT["Socket terminal 2"]
+      HT --- HA["1N4148 anode A"]
+      HA --> HK["Cathode K — band"]
+      HK --- HR["Row bus"]
+    end
+```
+
+Conceptual COL2ROW connectivity, not a physical footprint or actual pinout. Reference: [QMK hand-wiring guide](https://docs.qmk.fm/hand_wire) and [configuration options](https://docs.qmk.fm/config_options).
 #### Budget comparison (friend-print scenario, IDR)
 
 | Cost | Direct handwired | Klavgen hot-swap |
