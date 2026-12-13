@@ -33,7 +33,7 @@ Only initial research is complete; arrows express dependencies, not completed mi
 |---|---|---|
 | Diodes | Purchased | Axial 1N4148 DO-35 reported; verify count and polarity |
 | Three-pin item | Purchased | Two mating pairs reported as JST-XH 3-pin 2.50 mm; verify actual pitch, rating and pinout before using |
-| RP2040-Zero | Not purchased; price observed | Two planned; Rp19,000 each domestic listing; verify actual board, exposed GPIO and firmware compatibility |
+| RP2040-Zero | Not purchased; price observed | Two planned; Rp44,000 each logged-in Bantul listing for budgeting; verify actual board, exposed GPIO and firmware compatibility |
 | MX switches | Available for reuse; quantity unverified | Existing MX-compatible brown/clear switches; check fit and count |
 | Keycaps | Available for reuse; quantity unverified | Existing RK/Monsgeek keycaps; verify sizes and layout compatibility |
 | Wiring, USB and split cable | Not confirmed | Identify existing stock |
@@ -78,12 +78,12 @@ flowchart TD
 See [bench guide](BUILD_GUIDE.md) for mechanical stack-ups, matrix diagrams and printing checklist.
 ### Controller price references
 
-Source: user-provided Shopee search screenshots observed 2026-12-13. Prices are promotional listing snapshots in IDR, not invoices or confirmed variants. Seller location is dispatch location, not manufacturing origin. No item in this table has been purchased. Shipping and vouchers excluded; no listing URLs supplied.
+Source: user-provided Shopee search screenshots observed 2026-12-13. The initial screenshots were logged out, as clarified by the user; their prices are historical guest/promotional observations only and must not be used for the baseline budget. Prices are listing snapshots in IDR, not invoices or confirmed variants. Seller location is dispatch location, not manufacturing origin. No item in this table has been purchased. Shipping and vouchers excluded; no listing URLs supplied.
 
 | Board / listing | Seller dispatch | Unit Rp | Pair Rp | Note |
 |---|---|---:|---:|---|
-| RP2040-Zero, blue USB-C, Tech logo | Bantul | 19,000 | 38,000 | Preferred candidate; 5.0, 104 sold shown |
-| RP2040-Zero, blue USB-C | Sleman | 22,300 | 44,600 | Local backup; 5.0, 321 sold shown |
+| RP2040-Zero, blue USB-C, Tech logo | Bantul | 19,000 | 38,000 | Guest price; superseded for budgeting; 5.0, 104 sold shown |
+| RP2040-Zero, blue USB-C | Sleman | 22,300 | 44,600 | Historical guest price; 5.0, 321 sold shown |
 | RP2040-Zero, TEMINS | Semarang | 29,000 | 58,000 | Headers pictured |
 | RP2040-Zero, blue with loose headers | Bandung | 30,932 | 61,864 | Backup |
 | RP2040-Zero, Pico Zero listing | Bekasi | 43,225 | 86,450 | Backup |
@@ -94,18 +94,29 @@ Source: user-provided Shopee search screenshots observed 2026-12-13. Prices are 
 | Raspberry Pi Pico USB-C variant | Bekasi | 41,325 | 82,650 | Larger board |
 | YD-RP2040 16 MB | Surabaya | 41,800 | 83,600 | Larger board; extra flash unnecessary for baseline |
 
-Confirm selected variant, USB-C data support, board pinout, BOOT/RESET, physical dimensions, flash, and included headers before ordering. Use two matching boards; optional third spare only if budget permits (Rp57,000 for three at Rp19,000 each). Confirm QMK firmware build and GPIO budget before freezing wiring.
+#### Updated logged-in prices (2026-12-13)
+
+| Board | Seller dispatch | Unit Rp | Pair Rp | Note |
+|---|---|---:|---:|---|
+| RP2040-Zero, Fortuna Jogja | Bantul | 44,000 | 88,000 | Baseline budget; 5.0, 210 sold shown |
+| RP2040-Zero development board | Surabaya | 40,000 | 80,000 | Alternative; new listing, shop rating 4.9 |
+| Raspberry Pi Pico RP2040 2MB Type-C | Not visible | 39,000 | 78,000 | Different form factor; not baseline |
+| Raspberry Pi Pico | East Jakarta | 101,920 | 203,840 | Not baseline |
+
+Use Rp88,000 for the controller pair, not the old Rp38,000 guest-price estimate. Prices still require checkout/variant and shipping verification. No purchase reported.
+
+Confirm selected variant, USB-C data support, board pinout, BOOT/RESET, physical dimensions, flash, and included headers before ordering. Use two matching boards; optional third spare only if budget permits (Rp132,000 for three at Rp44,000 each). Confirm QMK firmware build and GPIO budget before freezing wiring.
 
 ### Incremental hot-swap budget (IDR)
 
 | Item | Quantity | Price basis | Budget Rp | State |
 |---|---:|---|---:|---|
-| RP2040-Zero | 2 | Observed Bantul listing | 38,000 | Not purchased |
+| RP2040-Zero | 2 | Logged-in Bantul listing | 88,000 | Not purchased |
 | Kailh MX hot-swap sockets | 72 | Rp1,300 each indicative domestic listing, stock unconfirmed | 93,600 | Not purchased |
 | Separate Klavgen holders, PETG candidate | 72 | Local printing estimate, not sliced/quoted | 30,000–90,000 | Not printed |
 | Additional matrix wire | As needed | Estimate | 10,000–20,000 | Stock unconfirmed |
 | Existing diodes, switches and keycaps | Verify counts | Reuse if compatible | 0 incremental if sufficient | Available; verify |
-| Subtotal | | | 171,600–241,600 | Planning only |
+| Subtotal | | | 221,600–291,600 | Planning only |
 
 Excludes case/plate, controller mounts, tools, split cable/connectors, USB cable, fasteners, shipping and any shortfall of reused parts. Socket reference: https://www.mechanicalkeyboards.co.id/products/detail/kailh-hot-swap-mechanical-keyboard-pcb-socket-black (previously reported out of stock; not a live quote). No committed spend is inferred from listing prices. Keep observed prices, estimates and actual purchases separate.
 
@@ -134,13 +145,13 @@ flowchart TD
 
 | Item | Cash budget Rp |
 |---|---:|
-| Two RP2040-Zero boards | 38,000 |
+| Two RP2040-Zero boards | 88,000 |
 | 72 Kailh MX sockets | 93,600 |
 | Matrix wiring | 10,000–20,000 |
 | Kingroon PLA+ 1 kg spool | 200,000 |
-| Subtotal | 341,600–351,600 |
+| Subtotal | 391,600–401,600 |
 
-Assumes free access to friend's printer, 150 m base estimate (plus allowance) covers the intended PLA+ parts including holders, and adequate reused components. No separate outsourced holder charge in this scenario. Consumed material accounting instead of whole-spool cash gives ~Rp245,600–255,600 including 20% print allowance. Excludes printer fee/electricity, extra PETG if necessary, hardware/fasteners, tools, cables, shipping and additional prints beyond allowance. Neither total is a confirmed full build quotation or actual spend.
+Assumes free access to friend's printer, 150 m base estimate (plus allowance) covers the intended PLA+ parts including holders, and adequate reused components. No separate outsourced holder charge in this scenario. Consumed material accounting instead of whole-spool cash gives ~Rp295,600–305,600 including 20% print allowance. Excludes printer fee/electricity, extra PETG if necessary, hardware/fasteners, tools, cables, shipping and additional prints beyond allowance. Neither total is a confirmed full build quotation or actual spend.
 
 ### Switch wiring options: direct solder vs. hot-swap
 
@@ -190,11 +201,11 @@ Conceptual COL2ROW connectivity, not a physical footprint or actual pinout. Refe
 
 | Cost | Direct handwired | Klavgen hot-swap |
 |---|---:|---:|
-| Two RP2040-Zero boards | 38,000 | 38,000 |
+| Two RP2040-Zero boards | 88,000 | 88,000 |
 | Kailh sockets (72 at Rp1,300) | 0 | 93,600 |
 | Wiring allowance | 10,000–20,000 | 10,000–20,000 |
 | Kingroon PLA+ full spool | 200,000 | 200,000 |
-| Provisional cash subtotal | 248,000–258,000 | 341,600–351,600 |
+| Provisional cash subtotal | 298,000–308,000 | 391,600–401,600 |
 
 Direct solder saves Rp93,600 in socket purchases, plus unquantified holder material/print time. Both scenarios assume one spool is sufficient, free local printer access and sufficient reused switches, keycaps and diodes. Same full-spool cash cost does not imply equal filament consumption; slice each variant separately. Excludes tools, fasteners, cables, printer charges, shipping and any missing reused parts. Socket price is indicative, not a verified in-stock quote.
 

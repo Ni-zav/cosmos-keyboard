@@ -24,8 +24,8 @@ flowchart TD
 
 | Build option | Upfront core estimate | Switch replacement |
 |---|---:|---|
-| Direct solder | Rp248–258k | Desolder |
-| Klavgen hot-swap | Rp341.6–351.6k | Remove switch with power off |
+| Direct solder | Rp298–308k | Desolder |
+| Klavgen hot-swap | Rp391.6–401.6k | Remove switch with power off |
 
 Both estimates assume one Rp200k spool, domestic sourcing, sufficient reused components and free local printer access. Exclusions and price provenance are in the roadmap.
 ## Start here

@@ -226,11 +226,11 @@ Print this section from the rendered Markdown or use a local Markdown renderer w
 
 | | Direct solder | Klavgen |
 |---|---:|---:|
-| Controllers | Rp38,000 | Rp38,000 |
+| Controllers | Rp88,000 | Rp88,000 |
 | Sockets | Rp0 | Rp93,600 |
 | Wire | Rp10–20k | Rp10–20k |
 | Full filament spool | Rp200,000 | Rp200,000 |
-| Core cash subtotal | Rp248–258k | Rp341.6–351.6k |
+| Core cash subtotal | Rp298–308k | Rp391.6–401.6k |
 
 Provisional only: no printer fee, tools, cables, fasteners, shipping or shortages of reused parts included. Separate holder material is not charged twice if it comes from the spool. See [roadmap](ROADMAP.md) for the detailed supplier snapshots and assumptions.
 
