@@ -97,6 +97,43 @@ Excludes case/plate, controller mounts, tools, split cable/connectors, USB cable
 
 Assumes free access to friend's printer, 150 m base estimate (plus allowance) covers the intended PLA+ parts including holders, and adequate reused components. No separate outsourced holder charge in this scenario. Consumed material accounting instead of whole-spool cash gives ~Rp245,600–255,600 including 20% print allowance. Excludes printer fee/electricity, extra PETG if necessary, hardware/fasteners, tools, cables, shipping and additional prints beyond allowance. Neither total is a confirmed full build quotation or actual spend.
 
+### Switch wiring options: direct solder vs. hot-swap
+
+The Kailh MX hot-swap socket is optional: its purpose is to make the switch removable without desoldering, not to hold or replace the diode. Both options use the same existing axial 1N4148 diodes (one per key for the planned diode matrix), and neither requires a dedicated switch PCB. The RP2040-Zero controller boards still contain PCBs.
+
+| Feature | Direct handwired (`mx-better` candidate) | PCB-free hot-swap (`mx-klavgen` preferred candidate; `mx-hotswap` alternative) |
+|---|---|---|
+| Switch electrical connection | Wires and diode soldered to switch pins | Wires and diode soldered to socket terminals |
+| Kailh MX sockets | Not required | 64 + 8 spares (72 budgeted) |
+| Printed socket holders | Not required; switch plate retention still required | Separate Klavgen holders or compatible integrated geometry |
+| 1N4148 axial diodes | One per switch | One per switch |
+| Dedicated switch PCB | None | None |
+| Switch replacement | Desolder and resolder | Unplug power, pull and replace switch |
+| Main trade-off | Cheapest and fewer components; harder to service | Added cost and mechanical fit/retention requirements; easier switch experimentation |
+
+Illustrative single-key electrical path for COL2ROW orientation (not a frozen pin assignment):
+
+```text
+Direct:  COLUMN -- [MX switch] -- [1N4148 A -> K] -- ROW
+Hot-swap: COLUMN -- [MX switch via Kailh socket] -- [1N4148 A -> K] -- ROW
+```
+
+A = anode; K = cathode (banded end). In this example the cathode faces the row; reverse all diodes consistently if using ROW2COL instead. Match the physical wiring to QMK `diode_direction`. Do not connect both switch terminals together through the socket. Solder the diode to one switch pin (direct) or one socket terminal (hot-swap), then connect its other end to the appropriate matrix bus. The other switch pin/socket terminal connects to the other bus. Insulate exposed joints as needed, provide strain relief, and inspect for shorts before powering. Verify actual switch/holder geometry and upstream part names before printing.
+
+#### Budget comparison (friend-print scenario, IDR)
+
+| Cost | Direct handwired | Klavgen hot-swap |
+|---|---:|---:|
+| Two RP2040-Zero boards | 38,000 | 38,000 |
+| Kailh sockets (72 at Rp1,300) | 0 | 93,600 |
+| Wiring allowance | 10,000–20,000 | 10,000–20,000 |
+| Kingroon PLA+ full spool | 200,000 | 200,000 |
+| Provisional cash subtotal | 248,000–258,000 | 341,600–351,600 |
+
+Direct solder saves Rp93,600 in socket purchases, plus unquantified holder material/print time. Both scenarios assume one spool is sufficient, free local printer access and sufficient reused switches, keycaps and diodes. Same full-spool cash cost does not imply equal filament consumption; slice each variant separately. Excludes tools, fasteners, cables, printer charges, shipping and any missing reused parts. Socket price is indicative, not a verified in-stock quote.
+
+Decision: retain both options in the guide; prefer Klavgen for switch experimentation and maintenance if the fit coupon passes and domestic socket stock is available. Direct solder is the low-cost fallback, or may be used for a small initial matrix proof with existing components. No option is physically validated yet.
+
 ### Hot-swap prototype gate
 
 1. Obtain 5–10 matching standard Kailh MX sockets locally; print a small separate-holder coupon for the intended switch/socket geometry before full production.
