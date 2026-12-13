@@ -24,6 +24,8 @@ Snapshot: 2026-12-13. Current phase: V0 (hand measurement and geometry validatio
 | Wiring, USB and split cable | Not confirmed | Identify existing stock |
 | Trackball, optical sensor, scroll roller | Not purchased | Design option; resolve sensor and controller interfaces |
 | Case, fasteners, sockets | Not purchased | Validate tolerances and cost first; prefer separate printed Klavgen holders plus standard Kailh MX hot-swap sockets |
+| Kingroon PLA+ filament | Not purchased; price reported | 1 kg / 1.75 mm, Rp200,000 per spool; preliminary usage 150 m |
+| Friend's Bambu Lab printer | Potential access; unconfirmed | Enclosed black-box printer reportedly ~Rp10 million; likely P1S, confirm model, permission, availability and printing charge |
 
 ## Design alternatives
 
@@ -72,6 +74,28 @@ Confirm selected variant, USB-C data support, board pinout, BOOT/RESET, physical
 | Subtotal | | | 171,600–241,600 | Planning only |
 
 Excludes case/plate, controller mounts, tools, split cable/connectors, USB cable, fasteners, shipping and any shortfall of reused parts. Socket reference: https://www.mechanicalkeyboards.co.id/products/detail/kailh-hot-swap-mechanical-keyboard-pcb-socket-black (previously reported out of stock; not a live quote). No committed spend is inferred from listing prices. Keep observed prices, estimates and actual purchases separate.
+
+### Local 3D printing and filament (2026-12-13)
+
+- User-reported offer: Kingroon PLA+ 1 kg at Rp200,000; not yet purchased, listing URL/stock/shipping not verified. Assumed 1.75 mm filament; manufacturer lists density 1.20 g/cm³: https://kingroon.com/products/kingroon-pla-pluspla?variant=48323945103578
+- Preliminary usage estimate from user: 150 m, not a measured or sliced result. Mass = pi × (1.75/2)^2 × 150,000 mm × 1.20 / 1,000 = approximately 433 g. At Rp200/g, consumed material is approximately Rp86,600. A 20% provisional allowance (180 m total) gives approximately 520 g / Rp104,000. A full 1 kg net spool theoretically contains ~346 m at nominal diameter/density; actual spool specs and slicer estimates may differ.
+- Cash outlay is Rp200,000 for a whole spool, not Rp86,600 or Rp104,000. Unused material remains available. Verify whether the user's 150 m covers both halves, plates, bottom covers, mounts, holders, supports and prototype prints; do not assume it is complete until slicing.
+- Friend reportedly owns a Bambu Lab enclosed printer costing ~Rp10 million; P1S is a plausible identification, not confirmed (Indonesian price reference: https://yolori.com/merek/bambu-lab?tab=katalog). P1S has a 256 × 256 × 256 mm build volume and supports PLA/PETG (https://bambulab-us.myshopify.com/products/p1s). No printer purchase is planned. Confirm model, nozzle, build plate, access/permission and any electricity, machine time or service charge before printing.
+- PLA+ is a candidate for case halves, bottom plates, mounts and prototype coupons. Separate Klavgen holders must pass repeated insertion/removal, soldering-heat and retention tests; PETG is a fallback if PLA+ is unsuitable. Neither filament type guarantees fit, and soldering can melt either. Avoid heat exposure (e.g. parked car); consider creep at loaded screw bosses/holders.
+- Print sequence: switch/socket tolerance coupons → 5–10 Klavgen holders and small curved cluster → one-half ergonomic mockup → final left/right shells, bottom covers, mounts and remaining holders after validation. Check nozzle/filament profile and dimensional fit on the actual printer. Start with manufacturer profile / generic PLA profile tuned to the exact filament, 0.4 mm nozzle and ~0.20 mm layers as trial settings, not tested settings. Use proper orientation/supports; inspect wall thickness and screw interfaces. Slice all parts in Bambu Studio/OrcaSlicer and record grams, meters, support/waste, machine time and actual cost separately. Follow printer guidance for PLA chamber ventilation. Keep personalized STLs/3MF and hand geometry in ignored .local/ or private storage; never commit them.
+- Domestic procurement constraint remains; friend printing is local fabrication. The prior Rp30,000–90,000 holder outsourcing allowance is an alternative, not an additional charge if holders are successfully printed using the same spool.
+
+#### Combined provisional cash budget (friend-print scenario)
+
+| Item | Cash budget Rp |
+|---|---:|
+| Two RP2040-Zero boards | 38,000 |
+| 72 Kailh MX sockets | 93,600 |
+| Matrix wiring | 10,000–20,000 |
+| Kingroon PLA+ 1 kg spool | 200,000 |
+| Subtotal | 341,600–351,600 |
+
+Assumes free access to friend's printer, 150 m base estimate (plus allowance) covers the intended PLA+ parts including holders, and adequate reused components. No separate outsourced holder charge in this scenario. Consumed material accounting instead of whole-spool cash gives ~Rp245,600–255,600 including 20% print allowance. Excludes printer fee/electricity, extra PETG if necessary, hardware/fasteners, tools, cables, shipping and additional prints beyond allowance. Neither total is a confirmed full build quotation or actual spend.
 
 ### Hot-swap prototype gate
 
