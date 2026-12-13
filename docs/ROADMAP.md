@@ -1,6 +1,6 @@
 # Roadmap and inventory
 
-Snapshot: 2026-12-07. Current phase: V0 (hand measurement and geometry validation), procurement partially started.
+Snapshot: 2026-12-13. Current phase: V0 (hand measurement and geometry validation), procurement partially started.
 
 | Gate | Deliverable | Status |
 |---|---|---|
@@ -16,14 +16,14 @@ Snapshot: 2026-12-07. Current phase: V0 (hand measurement and geometry validatio
 
 | Item | State | Quantity / action |
 |---|---|---|
-| Diodes | Purchased | Exact part number, count and polarity to verify |
-| Three-pin item | Purchased | Type, pitch, mating connector, rating and pinout unverified; possibly split connector |
-| RP2040-Zero | Not purchased | Two planned; verify exposed GPIO and firmware compatibility |
-| MX switches | Not purchased for this build | Count after layout; investigate reuse |
-| Keycaps | Not purchased for this build | Reuse if compatible |
+| Diodes | Purchased | Axial 1N4148 DO-35 reported; verify count and polarity |
+| Three-pin item | Purchased | Two mating pairs reported as JST-XH 3-pin 2.50 mm; verify actual pitch, rating and pinout before using |
+| RP2040-Zero | Not purchased; price observed | Two planned; Rp19,000 each domestic listing; verify actual board, exposed GPIO and firmware compatibility |
+| MX switches | Available for reuse; quantity unverified | Existing MX-compatible brown/clear switches; check fit and count |
+| Keycaps | Available for reuse; quantity unverified | Existing RK/Monsgeek keycaps; verify sizes and layout compatibility |
 | Wiring, USB and split cable | Not confirmed | Identify existing stock |
 | Trackball, optical sensor, scroll roller | Not purchased | Design option; resolve sensor and controller interfaces |
-| Case, fasteners, sockets | Not purchased | Validate tolerances and cost first |
+| Case, fasteners, sockets | Not purchased | Validate tolerances and cost first; prefer separate printed Klavgen holders plus standard Kailh MX hot-swap sockets |
 
 ## Design alternatives
 
@@ -31,6 +31,55 @@ A: Historical 3 rows x 6 columns + 3 thumb keys per half (42 total), minimal han
 B: 4 rows x 6 columns plus thumb cluster per half.
 C: 5 rows x 6 columns plus thumb cluster per half.
 B/C explore curved wells and thumb trackball/physical scroll roller. Layout, handedness of pointing controls, key count, switch sockets, matrix and GPIO are not frozen.
+
+## V0 procurement and design decision (2026-12-13)
+
+- Working budget target: 64 keys (32 per half), not a frozen layout. Budget 72 sockets and holders including eight spares.
+- Preferred V1 architecture, pending fit/electrical tests: Cosmos `mx-klavgen` separately printed hot-swap holders with ordinary compatible Kailh MX PCB-style sockets, handwired rows/columns and one axial diode per switch. The holder replaces mechanical PCB support; wires replace traces. The controller boards still contain PCBs. No dedicated switch PCB or flex PCB required.
+- Compare integrated `mx-hotswap` and direct-solder `mx-better` only as fallbacks. Check actual upstream part names at the pinned revision: https://ryanis.cool/cosmos/parts
+- Procurement constraint: domestic Indonesian stock for standard electronics (no direct overseas orders/customs handling); fabricate custom holders/cases and any future custom PCBs in Indonesia. Domestic listings do not establish Indonesian manufacture of the electronics themselves. Imported Amoeba/flex kits and offshore PCB fabrication are excluded from the current plan.
+- Local single-layer FR4 modular PCB is a fallback only if holders fail or assembly requirements justify it; obtain a domestic fabrication quote and physical sample first. Do not assume local sales imply local fabrication. True flexible PCB availability is unverified.
+
+### Controller price references
+
+Source: user-provided Shopee search screenshots observed 2026-12-13. Prices are promotional listing snapshots in IDR, not invoices or confirmed variants. Seller location is dispatch location, not manufacturing origin. No item in this table has been purchased. Shipping and vouchers excluded; no listing URLs supplied.
+
+| Board / listing | Seller dispatch | Unit Rp | Pair Rp | Note |
+|---|---|---:|---:|---|
+| RP2040-Zero, blue USB-C, Tech logo | Bantul | 19,000 | 38,000 | Preferred candidate; 5.0, 104 sold shown |
+| RP2040-Zero, blue USB-C | Sleman | 22,300 | 44,600 | Local backup; 5.0, 321 sold shown |
+| RP2040-Zero, TEMINS | Semarang | 29,000 | 58,000 | Headers pictured |
+| RP2040-Zero, blue with loose headers | Bandung | 30,932 | 61,864 | Backup |
+| RP2040-Zero, Pico Zero listing | Bekasi | 43,225 | 86,450 | Backup |
+| Raspberry Pi Pico, Fortuna Jogja | Bantul | 20,000 | 40,000 | Larger board, different footprint; Micro-USB pictured |
+| Raspberry Pi Pico, CNC Store | Bantul | 43,225 | 86,450 | Larger board |
+| Raspberry Pi Pico, green board | Sleman | 45,540 | 91,080 | Larger board |
+| Raspberry Pi Pico, pre-soldered headers | Bogor | 23,000 | 46,000 | Larger board |
+| Raspberry Pi Pico USB-C variant | Bekasi | 41,325 | 82,650 | Larger board |
+| YD-RP2040 16 MB | Surabaya | 41,800 | 83,600 | Larger board; extra flash unnecessary for baseline |
+
+Confirm selected variant, USB-C data support, board pinout, BOOT/RESET, physical dimensions, flash, and included headers before ordering. Use two matching boards; optional third spare only if budget permits (Rp57,000 for three at Rp19,000 each). Confirm QMK firmware build and GPIO budget before freezing wiring.
+
+### Incremental hot-swap budget (IDR)
+
+| Item | Quantity | Price basis | Budget Rp | State |
+|---|---:|---|---:|---|
+| RP2040-Zero | 2 | Observed Bantul listing | 38,000 | Not purchased |
+| Kailh MX hot-swap sockets | 72 | Rp1,300 each indicative domestic listing, stock unconfirmed | 93,600 | Not purchased |
+| Separate Klavgen holders, PETG candidate | 72 | Local printing estimate, not sliced/quoted | 30,000–90,000 | Not printed |
+| Additional matrix wire | As needed | Estimate | 10,000–20,000 | Stock unconfirmed |
+| Existing diodes, switches and keycaps | Verify counts | Reuse if compatible | 0 incremental if sufficient | Available; verify |
+| Subtotal | | | 171,600–241,600 | Planning only |
+
+Excludes case/plate, controller mounts, tools, split cable/connectors, USB cable, fasteners, shipping and any shortfall of reused parts. Socket reference: https://www.mechanicalkeyboards.co.id/products/detail/kailh-hot-swap-mechanical-keyboard-pcb-socket-black (previously reported out of stock; not a live quote). No committed spend is inferred from listing prices. Keep observed prices, estimates and actual purchases separate.
+
+### Hot-swap prototype gate
+
+1. Obtain 5–10 matching standard Kailh MX sockets locally; print a small separate-holder coupon for the intended switch/socket geometry before full production.
+2. Validate switch retention, socket support, removal/reinstallation, printed tolerances, diode and wire clearance, and curved neighboring key clearance.
+3. Solder wires/diodes to socket terminals without overheating plastic; strain-relieve wiring. Inspect continuity and absence of shorts. Test repeated swaps with power disconnected and check that socket does not lift or twist.
+4. Validate a small diode matrix on RP2040-Zero, then a one-half matrix and split link. Example 5 x 7 matrix per half requires 12 matrix GPIO plus transport and optional features; actual matrix/pin assignment remains provisional.
+5. Only after passing, print/order the remaining holders and sockets and update inventory from receipts. Do not mark prototype tested or procurement complete without evidence.
 
 ## Gate criteria
 
