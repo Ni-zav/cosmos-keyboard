@@ -15,6 +15,12 @@ class FitCouponTests(unittest.TestCase):
         tris, meta = build_mx_fit_coupon_triangles()
         self.assertEqual(meta["cutout_sizes_mm"], list(DEFAULT_SIZES_MM))
         self.assertGreater(len(tris), 100)
+        xs = [v[0] for tri in tris for v in tri]
+        ys = [v[1] for tri in tris for v in tri]
+        zs = [v[2] for tri in tris for v in tri]
+        self.assertAlmostEqual(min(xs) + max(xs), 0.0, places=5)
+        self.assertAlmostEqual(min(ys) + max(ys), 0.0, places=5)
+        self.assertAlmostEqual(min(zs), 0.0, places=5)
 
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "coupon.stl"

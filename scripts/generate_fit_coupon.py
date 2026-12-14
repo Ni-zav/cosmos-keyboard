@@ -202,6 +202,18 @@ def build_mx_fit_coupon_triangles(
             px0 = start_x + p * (pip_w + pip_gap)
             _add_box(tris, px0, 1.2, z_plate_top, px0 + pip_w, 2.6, z_plate_top + 0.8)
 
+    # 4. Center mesh around (0, 0) in XY (keeping z_min = 0) so slicers rotate/arrange cleanly
+    cx_off = 0.5 * total_w
+    cy_off = 0.5 * plate_depth_mm
+    tris = [
+        (
+            (a[0] - cx_off, a[1] - cy_off, a[2]),
+            (b[0] - cx_off, b[1] - cy_off, b[2]),
+            (c[0] - cx_off, c[1] - cy_off, c[2]),
+        )
+        for a, b, c in tris
+    ]
+
     meta = {
         "cutout_sizes_mm": sizes,
         "pitch_mm": pitch_mm,
