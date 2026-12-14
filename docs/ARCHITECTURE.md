@@ -20,6 +20,44 @@ A4 photos -> perspective calibration -> landmarks and manual review -> measured 
 
 Keep scans, calibrated images, native hand objects and personal configs in .local/ (or outside checkout). Only generic source, docs and synthetic test fixtures belong in Git.
 
+### Local pipeline and privacy boundary
+
+```mermaid
+flowchart TD
+    subgraph PRIV["Private local workspace — ignored by Git"]
+      A["A4 hand photos"] --> B["Calibration script"]
+      B --> C["Rectified image and measurements"]
+      C --> D["Landmark and fitting pipeline"]
+      D --> E["Native Cosmos adapter"]
+      E --> F["Local upstream Cosmos UI and CAD"]
+      F --> G["Personal STL / 3MF and slicer"]
+      G --> H["Physical fit prototype"]
+      H -->|Refine| F
+    end
+    subgraph PUBLIC["Public Git repository"]
+      P["Generic scripts and docs"] --> T["Synthetic fixtures and tests"]
+    end
+    P -.-> B
+    T -.-> E
+```
+
+Solid arrows show data or workflow inside the private/public boundaries; dotted arrows show generic code or synthetic validation, not publication of personal data.
+
+### Local agent interface
+
+```mermaid
+flowchart TD
+    U["Local user / agent"] --> M["Local stdio MCP"]
+    M --> V["Input validation and path allowlist"]
+    V --> C["Typed CLI"]
+    C --> A["Upstream config adapter"]
+    A --> W["Native UI / geometry workers"]
+    W --> O["Private preview and CAD exports"]
+    V -->|Invalid input| X["Reject request"]
+```
+
+No unrestricted shell execution, no remote binding, and explicit approval before overwrites or external access.
+
 ## Implemented local tooling (V0)
 - Tested upstream Cosmos revision: `21f233377fa5451fd398c2a5a473329dc6f49e08` (`vendor/Cosmos-Keyboards`, ignored by Git; AGPL-3.0 upstream). Verified locally on Apple Silicon with `npm install && make ci-setup build keycaps-simple2 parts-simple && npx vite dev` (`/beta` and `/scan2` HTTP 200).
 - `scripts/calibrate_a4.py`: automatic A4 corner detection + interactive manual corner correction + perspective rectification + diagnostic corner overlay.
