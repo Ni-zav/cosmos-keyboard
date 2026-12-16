@@ -122,12 +122,12 @@ def build_mx_fit_coupon_triangles(
     skirt_height_mm: float = 3.5,
     skirt_wall_mm: float = 2.0,
 ) -> Tuple[List[Tri], dict]:
-    """Build triangles for an MX switch snap-fit tolerance coupon.
+    """Build triangles for a support-free MX switch snap-fit tolerance coupon.
 
-    Top plate (z = skirt_height_mm .. skirt_height_mm + plate_thickness_mm) holds
-    each square MX cutout. A hollow perimeter skirt underneath lifts the plate off
-    the table so MX switch pins and snap clips clear cleanly without needing supports.
-    A small 1..N tactile notch bar on the front lip identifies the smallest cutout side.
+    Printed upside-down (switch plate flat on the build bed at z = 0 .. plate_thickness_mm,
+    perimeter skirt growing upward at z = plate_thickness_mm .. plate_thickness_mm + skirt_height_mm,
+    and 1..N tactile index pips on top of the front skirt rim) so there are ZERO overhangs
+    and ZERO supports needed. Flip the printed part over to snap MX switches in from the flat face.
     """
     sizes = [float(s) for s in cutout_sizes_mm]
     if not sizes:
@@ -146,10 +146,10 @@ def build_mx_fit_coupon_triangles(
     tris: List[Tri] = []
     n = len(sizes)
     total_w = n * pitch_mm
-    z_skirt_top = skirt_height_mm
-    z_plate_top = skirt_height_mm + plate_thickness_mm
+    z_plate_top = plate_thickness_mm
+    z_skirt_top = plate_thickness_mm + skirt_height_mm
 
-    # 1. Top switch plate: stitched cells with exact shared boundaries
+    # 1. Switch plate flat on build bed (z = 0 .. plate_thickness_mm): zero overhangs!
     for idx, size in enumerate(sizes):
         ox0 = idx * pitch_mm
         ox1 = (idx + 1) * pitch_mm
@@ -166,13 +166,13 @@ def build_mx_fit_coupon_triangles(
             iy0=cy - half,
             ix1=cx + half,
             iy1=cy + half,
-            z0=z_skirt_top,
+            z0=0.0,
             z1=z_plate_top,
             include_outer_x0=(idx == 0),
             include_outer_x1=(idx == n - 1),
         )
 
-    # 2. Hollow perimeter skirt underneath so MX pins/clips clear the print bed
+    # 2. Hollow perimeter skirt growing upward (z = plate_thickness_mm .. z_skirt_top)
     if skirt_height_mm > 0.0:
         _add_rect_ring(
             tris,
@@ -184,13 +184,14 @@ def build_mx_fit_coupon_triangles(
             iy0=skirt_wall_mm,
             ix1=total_w - skirt_wall_mm,
             iy1=plate_depth_mm - skirt_wall_mm,
-            z0=0.0,
+            z0=z_plate_top,
             z1=z_skirt_top,
             include_outer_x0=True,
             include_outer_x1=True,
         )
 
-    # 3. Raised tactile index pips on the front margin (1 pip for smallest .. N pips for largest)
+    # 3. Raised tactile index pips on top of the front skirt rim (1 pip = smallest .. N pips = largest)
+    pip_base_z = z_skirt_top
     for idx in range(n):
         cx = (idx + 0.5) * pitch_mm
         pip_count = idx + 1
@@ -200,7 +201,7 @@ def build_mx_fit_coupon_triangles(
         start_x = cx - 0.5 * span
         for p in range(pip_count):
             px0 = start_x + p * (pip_w + pip_gap)
-            _add_box(tris, px0, 1.2, z_plate_top, px0 + pip_w, 2.6, z_plate_top + 0.8)
+            _add_box(tris, px0, 0.3, pip_base_z, px0 + pip_w, min(skirt_wall_mm - 0.3, 1.7), pip_base_z + 0.8)
 
     # 4. Center mesh around (0, 0) in XY (keeping z_min = 0) so slicers rotate/arrange cleanly
     cx_off = 0.5 * total_w
@@ -220,7 +221,7 @@ def build_mx_fit_coupon_triangles(
         "dimensions_mm": {
             "width": round(total_w, 3),
             "depth": round(plate_depth_mm, 3),
-            "height": round(z_plate_top + 0.8, 3),
+            "height": round(z_skirt_top + 0.8, 3),
         },
         "plate_thickness_mm": plate_thickness_mm,
         "skirt_height_mm": skirt_height_mm,

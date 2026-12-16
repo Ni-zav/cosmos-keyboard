@@ -118,7 +118,7 @@ Confirm selected variant, USB-C data support, board pinout, BOOT/RESET, physical
 | Existing diodes, switches and keycaps | Verify counts | Reuse if compatible | 0 incremental if sufficient | Available; verify |
 | Subtotal | | | 221,600–291,600 | Planning only |
 
-Excludes case/plate, controller mounts, tools, split cable/connectors, USB cable, fasteners, shipping and any shortfall of reused parts. Socket reference: https://www.mechanicalkeyboards.co.id/products/detail/kailh-hot-swap-mechanical-keyboard-pcb-socket-black (previously reported out of stock; not a live quote). No committed spend is inferred from listing prices. Keep observed prices, estimates and actual purchases separate.
+Excludes case/plate, controller mounts, tools, split cable/connectors, USB cable, fasteners, shipping and any shortfall of reused parts. Socket reference: https://www.mechanicalkeyboards.co.id/products/detail/kailh-hot-swap-mechanical-keyboard-pcb-socket-black (previously reported out of stock; not a live quote). Additional domestic Indonesian marketplace reference ranges observed 2026-12-16 (indicative listings, shipping excluded, stock/variant unverified): Kailh MX hot-swap sockets (`CPG151101S11`) `Rp1,000–1,500/pc` (`Rp72,000–108,000` for `72`); Amoeba single-key PCBs `~Rp2,800/pc` (`~Rp201,600` for `72`); local FR4 custom PCB fabrication `~Rp700–1,000/cm²` (plain single-layer) to `Rp1,000–1,500/cm²` (with solder mask/silkscreen), subject to vendor minimum area/order rules. No committed spend is inferred from listing prices. Keep observed prices, estimates and actual purchases separate.
 
 ### Local 3D printing and filament (2026-12-13)
 

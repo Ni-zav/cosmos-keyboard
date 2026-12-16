@@ -21,6 +21,20 @@ class FitCouponTests(unittest.TestCase):
         self.assertAlmostEqual(min(xs) + max(xs), 0.0, places=5)
         self.assertAlmostEqual(min(ys) + max(ys), 0.0, places=5)
         self.assertAlmostEqual(min(zs), 0.0, places=5)
+        # Verify zero unsupported midair overhangs: downward-facing faces only occur
+        # on the build bed (z=0) or resting directly on the solid plate/skirt rim.
+        plate_h = meta["plate_thickness_mm"]
+        skirt_top = plate_h + meta["skirt_height_mm"]
+        for a, b, c in tris:
+            ux, uy, uz = b[0] - a[0], b[1] - a[1], b[2] - a[2]
+            vx, vy, vz = c[0] - a[0], c[1] - a[1], c[2] - a[2]
+            nz = ux * vy - uy * vx
+            z_avg = (a[2] + b[2] + c[2]) / 3.0
+            if nz < -1e-6:
+                on_bed = z_avg < 1e-4
+                on_plate_rim = abs(z_avg - plate_h) < 1e-4
+                on_skirt_rim = abs(z_avg - skirt_top) < 1e-4
+                self.assertTrue(on_bed or on_plate_rim or on_skirt_rim, f"Unsupported overhang at z={z_avg}")
 
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "coupon.stl"
