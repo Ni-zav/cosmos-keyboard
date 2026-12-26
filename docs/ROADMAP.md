@@ -6,8 +6,8 @@ Snapshot: 2026-12-13. Current phase: V0 (hand measurement and geometry validatio
 |---|---|---|
 | 0 | Requirements and historical research | Initial research complete |
 | 1 | A4 photo calibration, validated local measurements, Cosmos hand schema adapter | Tooling implemented (auto A4 corners + MediaPipe/manual landmarks + Cosmos v2 adapter, synthetic tests pass); ruler-verified personal profile pending |
-| 2 | Native Cosmos checkout, baseline configuration, 1:1 layouts and reach comparison | Upstream Cosmos (`21f233377fa5451fd398c2a5a473329dc6f49e08`) built and verified locally (`/beta`, `/scan2`); typed CLI + stdio MCP + 1:1 SVG export ready; personal layout comparison pending |
-| 3 | Switch/plate fit coupon, inexpensive one-half mockup, electrical BOM | Fit coupon STL generator (`scripts/generate_fit_coupon.py`) and provisional BOM (`docs/ELECTRICAL_BOM.md`) ready; physical print and component identification pending |
+| 2 | Native Cosmos checkout, baseline configuration, 1:1 layouts and reach comparison | **Complete for V0:** upstream Cosmos (`21f233377fa5451fd398c2a5a473329dc6f49e08`) verified locally; dual-hand landmarks exported (`hands-20261214.json` in `.local/`); tuned `4×6+4` (`56` keys) `mx-klavgen` + `RP2040-Zero` design visually verified in Cosmos `/beta` with `0` collisions and exported to `.local/prints/` |
+| 3 | Switch/plate fit coupon, inexpensive one-half mockup, electrical BOM | **Step 1 physically tested on P1S (PASS):** MX switch→`casetest`, upright Klavgen holder→`casetest` (Supports OFF), and **real Kailh MX socket→Klavgen holder** all fit cleanly *(socket slightly loose laterally dry, locked by MX switch pins + solder)*; `RP2040-Zero` (`V1083`) slightly tilted on drooped speed-mode nub (easily trimmed); next: finalize PLA+ vs PETG print plan and print one full half |
 | 4 | One-half diode matrix and QMK test, then second half and split transport | Pending |
 | 5 | Full assembly, case and daily-use validation | Pending |
 | 6 | Optional trackball/scroll roller, polished enclosure or PCB | Pending |
@@ -33,14 +33,15 @@ Only initial research is complete; arrows express dependencies, not completed mi
 |---|---|---|
 | Diodes | Purchased | DO-35 axial glass-body diodes (`1N4148`-style, black cathode band) on tape strips; verify exact count (`>= 64`) and polarity/part marking |
 | Three-pin item | Purchased (2 pairs) | 2× white 3-pin wire-to-board connector pairs (likely JST-XH 2.50 mm: 2× shrouded headers, 2× mating housings, loose crimp terminals) — sufficient for both ends of a 3-wire split link; verify actual pitch, rating, crimping, and case cutout before finalizing pinout |
-| RP2040-Zero | Not purchased; price observed | Two planned (wired split); Rp44,000 each logged-in Bantul listing for budgeting (Rp88,000 pair); verify actual board, exposed GPIO and firmware compatibility |
-| MX switches | On hand (reuse, unverified) | Existing clear & brown MX-style switches; verify count (`>= 64`), pin style (3-pin/5-pin), and test snap-fit in printed coupon |
+| RP2040-Zero | Purchased & USB-tested (2/2 PASS) | Both blue `RP2040-Zero` USB-C boards (`BOOT`/`RESET`, unsoldered loose pin headers) mounted `/Volumes/RPI-RP2` (`UF2 Bootloader v3.0`) over direct USB-C to C; ready for QMK firmware |
+| MX switches | On hand (reuse; 6 variants observed) | Standard Cherry MX footprint (`14×14 mm`, dustproof/box cross stems across 6 observed variants); **P1S fit coupon tested (`14.00 mm` = best fit)**; confirm which variant(s) have `>= 64` pcs and 3-pin vs 5-pin underside |
 | Keycaps | On hand (reuse, unverified) | Existing clear-colored keycaps (from Royal Kludge / Monsgeek); verify profile, sizes, and whether `4×` `1.5u` thumb caps are present |
-| Wiring, USB and split cable | Not purchased | Wired build: need 24–28 AWG matrix hookup wire (`~5 m`), 3-conductor split cable wire (`26–28 AWG`, `30–50 cm`), and 1× USB-C data cable |
+| Soldering tools & consumables | Iron + tips on hand; solder wire not purchased | Taffware 220V 60W temperature-adjustable iron + spare 900M tip set arrived; still need solder wire (*timah*, `0.6–0.8 mm` rosin-core) and flux |
+| Wiring, USB and split cable | USB-C cable verified; hookup wire not purchased | Direct USB-C to C data cable verified with both `RP2040-Zero` boards; still need 24–28 AWG matrix hookup wire (`~5 m`) and 3-conductor split cable wire (`26–28 AWG`, `30–50 cm`) |
 | Trackball, optical sensor, scroll roller | Not purchased | Design option; resolve sensor and controller interfaces |
-| Case, fasteners, sockets | Not purchased | Validate tolerances and cost first; prefer separate printed Klavgen holders plus standard Kailh MX hot-swap sockets |
-| Kingroon PLA+ filament | Not purchased; price reported | 1 kg / 1.75 mm, Rp200,000 per spool; preliminary usage 150 m |
-| Friend's Bambu Lab printer | Potential access; unconfirmed | Enclosed black-box printer reportedly ~Rp10 million; likely P1S, confirm model, permission, availability and printing charge |
+| Case, fasteners, sockets | Kailh sockets purchased (on hand, fit-verified); case/fasteners not purchased | Real Kailh MX hot-swap sockets arrived and verified in printed Klavgen holder (slight lateral play dry, stabilized once MX switch pins + solder are seated); case halves & holders ready to print on P1S |
+| SUNLU PETG filament | Purchased (on hand) | `1.75 mm` PETG spool for final single-spool P1S build (no AMS); dry before printing and use PETG-tuned support settings (`Top Z = 0.26–0.28 mm`, `Interface spacing = 0.6–0.8 mm`) |
+| Friend's Bambu Lab printer | Confirmed P1S (no AMS) | Bambu Lab P1S (`256 × 256 × 256 mm`, `0.4 mm` nozzle, textured PEI); Step 1 fit test printed and verified |
 
 ## Design alternatives
 
